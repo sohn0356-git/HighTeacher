@@ -120,64 +120,75 @@ async function watchForUpdates() {
   const workers = navigator.serviceWorker;
   const banner = document.querySelector("#update-banner");
   const button = document.querySelector("#apply-update");
+  const adminPage = document.querySelector("#admin-page");
   let applying = false;
   let reloadAvailable = false;
+  let retryRequired = false;
   let applyTimer;
-
   let hadController = Boolean(workers.controller);
-  workers.addEventListener("controllerchange", () => {
-    if (applying) {
-      window.clearTimeout(applyTimer);
-      location.reload();
-    } else if (hadController) {
-      reloadAvailable = true;
-      banner.hidden = false;
-    }
-    hadController = true;
-  });
 
   const registration = await workers.register("./sw.js", { updateViaCache: "none" });
-  function showUpdate() {
-    if (registration.waiting && workers.controller) banner.hidden = false;
-  }
 
-  function watchInstall() {
-    registration.installing?.addEventListener("statechange", showUpdate);
-  }
+  function applyUpdate(force = false) {
+    const waiting = workers.controller ? registration.waiting : null;
+    if (applying || document.hidden || (!waiting && !reloadAvailable)) return;
 
-  registration.addEventListener("updatefound", watchInstall);
-  watchInstall();
-  showUpdate();
+    const safe = !main.hidden && adminPage.hidden && !login.hasAttribute("aria-busy");
+    banner.hidden = false;
+    button.hidden = !retryRequired || !safe;
+    if (!safe || (retryRequired && !force)) return;
 
-  button.addEventListener("click", () => {
-    const waiting = registration.waiting;
-    if (!waiting && !reloadAvailable) {
-      banner.hidden = true;
-      return;
-    }
     applying = true;
-    button.disabled = true;
-    button.textContent = "적용 중…";
+    button.hidden = true;
     loadingMessage.textContent = "업데이트 적용 중";
     loading.hidden = false;
     main.inert = true;
-    if (reloadAvailable && !waiting) {
+    if (reloadAvailable) {
       location.reload();
       return;
     }
-    waiting.postMessage("SKIP_WAITING");
+
     applyTimer = window.setTimeout(() => {
+      applying = false;
+      retryRequired = true;
       main.inert = false;
       loading.hidden = true;
-      button.disabled = false;
       button.textContent = "다시 시도";
+      applyUpdate();
     }, 12000);
-  });
-
-  function checkForUpdate() {
-    if (!document.hidden) registration.update().catch(() => {});
+    waiting.postMessage("SKIP_WAITING");
   }
 
+  workers.addEventListener("controllerchange", () => {
+    const replacingWorker = hadController;
+    hadController = Boolean(workers.controller);
+    if (applying) {
+      window.clearTimeout(applyTimer);
+      location.reload();
+    } else if (replacingWorker && hadController) {
+      reloadAvailable = true;
+      retryRequired = false;
+      applyUpdate();
+    }
+  });
+
+  function watchInstall() {
+    registration.installing?.addEventListener("statechange", () => applyUpdate());
+  }
+  registration.addEventListener("updatefound", watchInstall);
+  watchInstall();
+
+  button.addEventListener("click", () => applyUpdate(true));
+  const screenChanges = new MutationObserver(() => applyUpdate());
+  screenChanges.observe(main, { attributeFilter: ["hidden"] });
+  screenChanges.observe(adminPage, { attributeFilter: ["hidden"] });
+  screenChanges.observe(login, { attributeFilter: ["aria-busy"] });
+
+  function checkForUpdate() {
+    if (document.hidden) return;
+    applyUpdate();
+    registration.update().catch(() => {});
+  }
   document.addEventListener("visibilitychange", checkForUpdate);
   window.setInterval(checkForUpdate, 5 * 60 * 1000);
   checkForUpdate();
@@ -220,6 +231,7 @@ async function startAuth() {
 
     login.addEventListener("click", async () => {
       login.disabled = true;
+      login.setAttribute("aria-busy", "true");
       status.textContent = "";
       try {
         await signInWithPopup(auth, provider);
@@ -235,6 +247,7 @@ async function startAuth() {
         };
         status.textContent = messages[error.code] ?? "Google 로그인에 실패했습니다. 다시 시도해 주세요.";
       } finally {
+        login.removeAttribute("aria-busy");
         login.disabled = false;
       }
     });
