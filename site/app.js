@@ -29,37 +29,26 @@ if ("serviceWorker" in navigator) {
 }
 
 async function startAuth() {
-  if (!config.url || !config.key) {
+  if (!config.firebase) {
     status.textContent = "카카오 로그인 설정을 준비하고 있습니다.";
     return;
   }
 
-  const callback = new URL(location.href);
-  const authError = callback.searchParams.has("error") ||
-    new URLSearchParams(callback.hash.slice(1)).has("error");
-  const redirectTo = new URL("./", import.meta.url).href;
   try {
-    const { createClient } = await import(
-      "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm"
-    );
-    const { auth } = createClient(config.url, config.key, {
-      auth: { flowType: "pkce", detectSessionInUrl: false }
-    });
+    const [{ initializeApp }, {
+      getAuth, onAuthStateChanged, OAuthProvider, signInWithPopup, signOut
+    }] = await Promise.all([
+      import("https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js"),
+      import("https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js")
+    ]);
+    const auth = getAuth(initializeApp(config.firebase));
+    const provider = new OAuthProvider(config.providerId);
 
-    const code = callback.searchParams.get("code");
-    if (code || authError) history.replaceState(history.state, "", redirectTo);
-    if (authError) {
-      status.textContent = "카카오 로그인이 취소되었거나 실패했습니다. 다시 시도해 주세요.";
-    } else if (code) {
-      const { error } = await auth.exchangeCodeForSession(code);
-      if (error) status.textContent = "로그인을 완료하지 못했습니다. 다시 시도해 주세요.";
-    }
-
-    auth.onAuthStateChange((_event, session) => {
-      const signedIn = Boolean(session?.user);
+    onAuthStateChanged(auth, (user) => {
+      const signedIn = Boolean(user);
       login.hidden = signedIn;
-      login.disabled = false;
       logout.hidden = !signedIn;
+      login.disabled = false;
       welcome.textContent = signedIn
         ? "카카오 계정으로 로그인했습니다."
         : "카카오 계정으로 가입하고 로그인하세요.";
@@ -69,13 +58,14 @@ async function startAuth() {
       login.disabled = true;
       status.textContent = "";
       try {
-        const { error } = await auth.signInWithOAuth({
-          provider: "kakao",
-          options: { redirectTo, scopes: "profile_nickname profile_image" }
-        });
-        if (error) throw error;
-      } catch {
-        status.textContent = "카카오 로그인을 시작하지 못했습니다. 다시 시도해 주세요.";
+        await signInWithPopup(auth, provider);
+      } catch (error) {
+        status.textContent = error.code === "auth/popup-blocked"
+          ? "팝업을 허용한 뒤 카카오 로그인을 다시 시도해 주세요."
+          : error.code === "auth/popup-closed-by-user"
+            ? "카카오 로그인이 취소되었습니다."
+            : "카카오 로그인에 실패했습니다. 다시 시도해 주세요.";
+      } finally {
         login.disabled = false;
       }
     });
@@ -84,8 +74,7 @@ async function startAuth() {
       logout.disabled = true;
       status.textContent = "";
       try {
-        const { error } = await auth.signOut({ scope: "local" });
-        if (error) throw error;
+        await signOut(auth);
       } catch {
         status.textContent = "로그아웃하지 못했습니다. 다시 시도해 주세요.";
       } finally {

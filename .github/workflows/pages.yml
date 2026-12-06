@@ -27,8 +27,8 @@ jobs:
       - uses: actions/configure-pages@v5
       - run: node scripts/build.mjs
         env:
-          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          FIREBASE_CONFIG: ${{ vars.FIREBASE_CONFIG }}
+          FIREBASE_KAKAO_PROVIDER_ID: ${{ vars.FIREBASE_KAKAO_PROVIDER_ID }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

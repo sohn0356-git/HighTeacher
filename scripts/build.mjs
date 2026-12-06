@@ -1,16 +1,33 @@
 import { cp, readFile, writeFile } from "node:fs/promises";
 
-const url = process.env.SUPABASE_URL?.trim() ?? "";
-const key = process.env.SUPABASE_PUBLISHABLE_KEY?.trim() ?? "";
-if (Boolean(url) !== Boolean(key)) {
-  throw new Error("Set both SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY.");
+const rawConfig = process.env.FIREBASE_CONFIG?.trim();
+const providerId = process.env.FIREBASE_KAKAO_PROVIDER_ID?.trim() || "oidc.kakao";
+if (!/^oidc\.[a-z0-9_-]+$/.test(providerId)) {
+  throw new Error("FIREBASE_KAKAO_PROVIDER_ID must be the Firebase OpenID Connect provider ID.");
 }
-if (url && (new URL(url).protocol !== "https:" || !key.startsWith("sb_publishable_"))) {
-  throw new Error("Use an HTTPS Supabase URL and an sb_publishable_ key.");
+
+let firebase = null;
+if (rawConfig) {
+  let webConfig;
+  try {
+    webConfig = JSON.parse(rawConfig);
+  } catch {
+    throw new Error("FIREBASE_CONFIG must contain the Firebase web app configuration as JSON.");
+  }
+  const required = ["apiKey", "authDomain", "projectId", "appId"];
+  const optional = ["storageBucket", "messagingSenderId", "measurementId", "databaseURL"];
+  firebase = {};
+  for (const key of [...required, ...optional]) {
+    const value = webConfig?.[key];
+    if (typeof value === "string" && value.trim()) firebase[key] = value.trim();
+  }
+  if (required.some((key) => !firebase[key])) {
+    throw new Error("FIREBASE_CONFIG requires apiKey, authDomain, projectId, and appId.");
+  }
 }
 
 await cp("site", "dist", { recursive: true });
-await writeFile("dist/config.js", `export const config = ${JSON.stringify({ url, key })};\n`);
+await writeFile("dist/config.js", `export const config = ${JSON.stringify({ firebase, providerId })};\n`);
 const revision = process.env.GITHUB_RUN_ID
   ? `${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`
   : "local";
