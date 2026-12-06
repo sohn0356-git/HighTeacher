@@ -28,6 +28,14 @@ jobs:
       - run: node scripts/build.mjs
         env:
           FIREBASE_CONFIG: ${{ vars.FIREBASE_CONFIG || secrets.FIREBASE_CONFIG }}
+          APIKEY: ${{ vars.APIKEY || secrets.APIKEY }}
+          AUTHDOMAIN: ${{ vars.AUTHDOMAIN || secrets.AUTHDOMAIN }}
+          PROJECTID: ${{ vars.PROJECTID || secrets.PROJECTID }}
+          APPID: ${{ vars.APPID || secrets.APPID }}
+          STORAGEBUCKET: ${{ vars.STORAGEBUCKET || secrets.STORAGEBUCKET }}
+          MESSAGINGSENDERID: ${{ vars.MESSAGINGSENDERID || secrets.MESSAGINGSENDERID }}
+          MEASUREMENTID: ${{ vars.MEASUREMENTID || secrets.MEASUREMENTID }}
+          DATABASEURL: ${{ vars.DATABASEURL || secrets.DATABASEURL }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

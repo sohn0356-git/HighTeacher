@@ -1,26 +1,31 @@
 import { cp, readFile, writeFile } from "node:fs/promises";
 
+const required = ["apiKey", "authDomain", "projectId", "appId"];
+const optional = ["storageBucket", "messagingSenderId", "measurementId", "databaseURL"];
+const fields = [...required, ...optional];
+const individualConfig = Object.fromEntries(fields.map((key) => [
+  key, process.env[key.toUpperCase()]?.trim()
+]));
 const rawConfig = process.env.FIREBASE_CONFIG?.trim();
-if (process.env.GITHUB_ACTIONS === "true" && !rawConfig) {
-  throw new Error("FIREBASE_CONFIG is missing. Set it for the github-pages environment.");
-}
-let firebase = null;
-if (rawConfig) {
-  let webConfig;
+let webConfig = individualConfig;
+if (!required.some((key) => individualConfig[key]) && rawConfig) {
   try {
     webConfig = JSON.parse(rawConfig);
   } catch {
     throw new Error("FIREBASE_CONFIG must contain the Firebase web app configuration as JSON.");
   }
-  const required = ["apiKey", "authDomain", "projectId", "appId"];
-  const optional = ["storageBucket", "messagingSenderId", "measurementId", "databaseURL"];
+}
+
+let firebase = null;
+if (process.env.GITHUB_ACTIONS === "true" || rawConfig || fields.some((key) => webConfig?.[key])) {
   firebase = {};
-  for (const key of [...required, ...optional]) {
+  for (const key of fields) {
     const value = webConfig?.[key];
     if (typeof value === "string" && value.trim()) firebase[key] = value.trim();
   }
-  if (required.some((key) => !firebase[key])) {
-    throw new Error("FIREBASE_CONFIG requires apiKey, authDomain, projectId, and appId.");
+  const missing = required.filter((key) => !firebase[key]);
+  if (missing.length) {
+    throw new Error(`Missing Firebase settings: ${missing.join(", ")}. Check the github-pages environment.`);
   }
 }
 
