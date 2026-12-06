@@ -6,6 +6,58 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/teacherAccess/$(request.auth.uid)).data.role in roles;
     }
 
+    function isAdmin() {
+      return hasRole(['admin']) && listedAdmin();
+    }
+
+    function listedAdmin() {
+      let uids = get(/databases/$(database)/documents/teacherSettings/administrators).data.uids;
+      return uids is list && uids.size() == 2 && uids[0] != uids[1] && request.auth.uid in uids;
+    }
+
+    match /teacherSettings/administrators {
+      allow get: if hasRole(['admin']);
+    }
+
+    match /weeklyManitto/{week} {
+      allow get: if isAdmin();
+      allow create: if isAdmin()
+        && week.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}(value, limit) {
+      return value == null || (value is string && value.size() <= limit);
+    }
+
+    function validTeacher(record) {
+      let fields = ['name', 'birth_date', 'phone', 'assigned_class', 'role'];
+      return record.keys().hasAll(fields) && record.keys().hasOnly(fields)
+        && record.name is string && record.name.size() > 0 && record.name.size() <= 100
+        && (record.birth_date == null
+          || (record.birth_date is string && record.birth_date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
+        && nullableText(record.phone, 30)
+        && nullableText(record.assigned_class, 100)
+        && record.role in ['teacher', 'admin'];
+    }
+
+    match /teacherAccess/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /teachers/{id} {
+      allow read: if hasRole(['teacher', 'admin']);
+      allow create, update: if isAdmin() && validTeacher(request.resource.data);
+      allow delete: if isAdmin();
+    }
+  }
+}
+)
+        && request.resource.data.keys().hasAll(['assignments', 'drawnBy', 'drawnAt'])
+        && request.resource.data.keys().hasOnly(['assignments', 'drawnBy', 'drawnAt'])
+        && request.resource.data.drawnBy == request.auth.uid
+        && request.resource.data.drawnAt == request.time
+        && request.resource.data.assignments is list
+        && request.resource.data.assignments.size() >= 2
+        && request.resource.data.assignments.size() <= 500;
+    }
+
     function nullableText(value, limit) {
       return value == null || (value is string && value.size() <= limit);
     }
@@ -27,7 +79,7 @@ service cloud.firestore {
 
     match /teachers/{id} {
       allow read: if hasRole(['teacher', 'admin']);
-      allow create, update: if hasRole(['admin']) && validTeacher(request.resource.data);
+      allow create, update: if isAdmin() && validTeacher(request.resource.data);
       allow delete: if hasRole(['admin']);
     }
   }

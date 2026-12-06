@@ -121,3 +121,18 @@ main:has(#teacher-home:not([hidden])) { width: min(100%, 38rem); }
 #teacher-list li { padding: .85rem 0; border-bottom: 1px solid #dce5d9; }
 #teacher-list p { margin: .25rem 0; overflow-wrap: anywhere; }
 #teacher-list button { width: auto; padding-inline: .75rem; margin: .35rem .35rem 0 0; }
+
+main:has(#admin-page:not([hidden])) { width: min(100%, 38rem); }
+#open-admin, #close-admin {
+  width: auto;
+  min-height: 2.75rem;
+  padding-inline: .85rem;
+  background: #e7efe7;
+  color: #173d35;
+}
+#manitto { border-top: 1px solid #dce5d9; margin-top: 1.5rem; }
+#manitto-week { font: inherit; margin-inline-start: .5rem; }
+#manitto-attendance { border: 1px solid #dce5d9; border-radius: .75rem; }
+#manitto-options label { display: flex; gap: .5rem; align-items: center; min-height: 2.25rem; }
+#manitto-draw { margin-top: .75rem; background: #173d35; color: white; }
+#manitto-status:empty, #manitto-results:empty { display: none; }

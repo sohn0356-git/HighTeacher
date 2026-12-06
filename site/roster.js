@@ -1,3 +1,5 @@
+import { watchManitto } from "./manitto.js";
+
 const section = document.querySelector("#teacher-roster");
 const status = document.querySelector("#roster-status");
 const admin = document.querySelector("#roster-admin");
@@ -5,6 +7,13 @@ const list = document.querySelector("#teacher-list");
 const form = document.querySelector("#teacher-form");
 const cancel = document.querySelector("#cancel-edit");
 const importFile = document.querySelector("#roster-import");
+const general = document.querySelector("#teacher-home");
+const adminPage = document.querySelector("#admin-page");
+const openAdmin = document.querySelector("#open-admin");
+const closeAdmin = document.querySelector("#close-admin");
+const generalRoster = document.querySelector("#general-roster");
+const adminRoster = document.querySelector("#admin-roster");
+generalRoster.append(section);
 const save = form.querySelector('button[type="submit"]');
 const limits = { name: 100, birth_date: 10, phone: 30, assigned_class: 100 };
 
@@ -38,9 +47,29 @@ export function watchTeacherRoster(app, uid) {
   let pending = false;
   let editingId;
   let stopAccess;
+  let stopAdmins;
+  let manitto;
+  let adminView = false;
   let stopTeachers;
   let teachers = [];
   const events = new AbortController();
+
+  function showAdmin(value) {
+    if (value && !canEdit) return;
+    const changed = adminView !== value;
+    adminView = value;
+    adminPage.hidden = !value;
+    if (changed) general.hidden = value;
+    (value ? adminRoster : generalRoster).append(section);
+    admin.hidden = !value;
+    manitto?.setEnabled(value);
+    if (changed && !stopped) {
+      (value ? document.querySelector("#admin-title") : openAdmin).focus();
+    }
+  }
+
+  openAdmin.addEventListener("click", () => showAdmin(true), { signal: events.signal });
+  closeAdmin.addEventListener("click", () => showAdmin(false), { signal: events.signal });
 
   function resetForm() {
     form.reset();
@@ -71,7 +100,7 @@ export function watchTeacherRoster(app, uid) {
         teacher.birth_date, teacher.phone
       ].filter(Boolean).join(" · ");
       row.append(name, details);
-      if (canEdit) {
+      if (adminView && canEdit) {
         const edit = document.createElement("button");
         edit.type = "button";
         edit.textContent = "수정";
@@ -92,17 +121,19 @@ export function watchTeacherRoster(app, uid) {
     stopTeachers?.();
     stopTeachers = undefined;
     teachers = [];
+    manitto?.setRoster(teachers);
     list.replaceChildren();
     resetForm();
   }
 
   async function connect() {
     const {
-      getFirestore, collection, doc, onSnapshot, addDoc, updateDoc, deleteDoc, runTransaction
+      getFirestore, collection, doc, onSnapshot, addDoc, updateDoc, deleteDoc, runTransaction, serverTimestamp
     } = await import("https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js");
     if (stopped) return;
     const db = getFirestore(app);
     const roster = collection(db, "teachers");
+    manitto = watchManitto(db, uid, { doc, onSnapshot, runTransaction, serverTimestamp }, events.signal);
 
     async function write(action, success) {
       if (!canEdit || pending || stopped) return;
@@ -166,14 +197,37 @@ export function watchTeacherRoster(app, uid) {
       }, "가져오기를 완료했습니다. 기존 항목은 유지했습니다.");
     }, { signal: events.signal });
 
+    openAdmin.addEventListener("click", () => renderTeachers(removeTeacher), { signal: events.signal });
+    closeAdmin.addEventListener("click", () => renderTeachers(removeTeacher), { signal: events.signal });
+
+    function setAdmin(allowed) {
+      canEdit = allowed;
+      openAdmin.hidden = !allowed;
+      if (!allowed) {
+        showAdmin(false);
+        resetForm();
+      }
+      renderTeachers(removeTeacher);
+    }
+
     stopAccess = onSnapshot(doc(db, "teacherAccess", uid), { includeMetadataChanges: true }, (snapshot) => {
       if (stopped) return;
       const role = snapshot.metadata.fromCache ? undefined : snapshot.data()?.role;
       approved = role === "teacher" || role === "admin";
-      canEdit = role === "admin";
+      if (role === "admin" && !stopAdmins) {
+        stopAdmins = onSnapshot(doc(db, "teacherSettings", "administrators"), { includeMetadataChanges: true },
+          (settings) => {
+            if (stopped) return;
+            const ids = settings.data()?.uids;
+            setAdmin(!settings.metadata.fromCache && Array.isArray(ids) &&
+              ids.length === 2 && new Set(ids).size === 2 && ids.includes(uid));
+          }, () => { if (!stopped) setAdmin(false); });
+      } else if (role !== "admin") {
+        stopAdmins?.();
+        stopAdmins = undefined;
+        setAdmin(false);
+      }
       section.hidden = false;
-      admin.hidden = !canEdit;
-      if (!canEdit) resetForm();
       if (!approved) {
         clearTeachers();
         status.textContent = snapshot.metadata.fromCache
@@ -191,6 +245,7 @@ export function watchTeacherRoster(app, uid) {
         teachers = snapshot.docs.map((entry) => ({ ...entry.data(), id: entry.id }))
           .sort((a, b) => a.name.localeCompare(b.name, "ko"));
         renderTeachers(removeTeacher);
+        manitto.setRoster(teachers);
         if (!pending) status.textContent = teachers.length ? "" : "등록된 교사가 없습니다.";
       }, () => {
         if (stopped || !approved) return;
@@ -200,8 +255,9 @@ export function watchTeacherRoster(app, uid) {
     }, () => {
       if (stopped) return;
       approved = false;
-      canEdit = false;
-      admin.hidden = true;
+      stopAdmins?.();
+      stopAdmins = undefined;
+      setAdmin(false);
       clearTeachers();
       section.hidden = false;
       status.textContent = "교사 명단 권한을 확인하지 못했습니다.";
@@ -219,6 +275,9 @@ export function watchTeacherRoster(app, uid) {
     stopped = true;
     events.abort();
     stopAccess?.();
+    stopAdmins?.();
+    openAdmin.hidden = true;
+    showAdmin(false);
     clearTeachers();
     admin.hidden = true;
     section.hidden = true;

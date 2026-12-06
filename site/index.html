@@ -35,6 +35,7 @@
           <h1 id="home-title" tabindex="-1">교사 홈</h1>
         </div>
         <button id="back-to-login" type="button" hidden>로그인으로 돌아가기</button>
+        <button id="open-admin" type="button" hidden>관리자 페이지</button>
         <button id="logout" type="button" hidden>로그아웃</button>
       </div>
       <div class="home-cards">
@@ -47,7 +48,29 @@
           <p>표시할 자료가 없습니다.</p>
         </section>
       </div>
-      <section id="teacher-roster" aria-labelledby="roster-title" hidden>
+      <div id="general-roster"></div>
+      <p id="home-status" role="status"></p>
+    </section>
+    <section id="admin-page" aria-labelledby="admin-title" hidden>
+      <div class="home-heading">
+        <h1 id="admin-title" tabindex="-1">관리자 페이지</h1>
+        <button id="close-admin" type="button">교사 홈으로</button>
+      </div>
+      <div id="admin-roster"></div>
+      <section id="manitto" aria-labelledby="manitto-title">
+        <h2 id="manitto-title">주간 마니또</h2>
+        <label>주간 기준일 <input id="manitto-week" type="date" required></label>
+        <p id="manitto-period"></p>
+        <fieldset id="manitto-attendance">
+          <legend>이번 주 출석한 교사</legend>
+          <div id="manitto-options"></div>
+        </fieldset>
+        <button id="manitto-draw" type="button" disabled>출석자 마니또 추첨</button>
+        <p id="manitto-status" role="status"></p>
+        <ol id="manitto-results" aria-label="마니또 결과"></ol>
+      </section>
+    </section>
+    <section id="teacher-roster" aria-labelledby="roster-title" hidden>
         <h2 id="roster-title">교사 명단</h2>
         <p id="roster-status" role="status"></p>
         <div id="roster-admin" hidden>
@@ -66,8 +89,6 @@
         </div>
         <ul id="teacher-list"></ul>
       </section>
-      <p id="home-status" role="status"></p>
-    </section>
     <footer>
       <button id="install" type="button" hidden>앱 설치</button>
       <details id="install-help">
