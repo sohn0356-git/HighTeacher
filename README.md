@@ -24,7 +24,7 @@ Node.js 24에서 `node scripts/build.mjs`를 실행하면 `dist/`에 배포 파�
 
 1. Firebase 콘솔에서 Cloud Firestore를 생성합니다. 새 데이터베이스에는 저장소의 `firestore.rules`를 적용합니다. 이미 다른 기능의 규칙이 있다면 기존 규칙을 보존하며 `teacherAccess`와 `teachers` 규칙을 합칩니다. 모든 문서에 접근을 허용하는 기존 규칙이 있으면 제거하거나 범위를 좁힙니다.
 2. 승인할 교사가 Google로 최초 로그인한 뒤 **Authentication → Users**에서 해당 계정의 UID를 확인합니다. Firestore 콘솔에서 `teacherAccess/{UID}` 문서를 만들고 문자열 필드 `role`에 `teacher` 또는 `admin`을 입력합니다.
-3. Firestore 콘솔에서 `teacherSettings/administrators` 문서에 배열 필드 `uids`를 만들고 지정된 관리자 두 사람의 UID만 문자열로 입력합니다. 두 계정의 `teacherAccess/{UID}` 역할도 각각 `admin`으로 설정합니다.
+3. 첫 관리자 등록 버튼을 사용하려면 Firestore에 게시할 규칙의 `REPLACE_WITH_FIRST_ADMIN_UID`를 첫 관리자 Google 계정 UID로 바꿉니다. 해당 계정으로 로그인하고 **더보기 → 관리자 등록**을 누릅니다. 두 번째 관리자는 UID를 확인한 뒤 Firestore 콘솔에서 `teacherSettings/administrators` 문서의 `uids`에 추가하고 `teacherAccess/{UID}`의 `role`을 `admin`으로 설정합니다.
 4. 관리자 계정으로 HighTeacher에 로그인한 뒤 **관리자 페이지 → 교사 명단 JSON 가져오기**에서 비공개 명단 파일을 선택합니다. JSON은 `id`, `name`, `birth_date`, `phone`, `assigned_class`, `role`을 담은 객체 배열입니다. 같은 ID의 기존 문서는 유지됩니다.
 
 명단 문서의 역할은 화면 표시용입니다. 로그인 계정의 실제 권한은 콘솔에서 관리하는 `teacherAccess` 문서로 제어합니다. 실제 명단 JSON을 저장소나 Pages 배포 폴더에 넣지 마세요.

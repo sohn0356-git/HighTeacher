@@ -9,6 +9,8 @@ const cancel = document.querySelector("#cancel-edit");
 const importFile = document.querySelector("#roster-import");
 const general = document.querySelector("#teacher-home");
 const adminPage = document.querySelector("#admin-page");
+const enrollAdmin = document.querySelector("#enroll-admin");
+const enrollmentStatus = document.querySelector("#enrollment-status");
 const openAdmin = document.querySelector("#open-admin");
 const closeAdmin = document.querySelector("#close-admin");
 const generalRoster = document.querySelector("#general-roster");
@@ -128,11 +130,46 @@ export function watchTeacherRoster(app, uid) {
 
   async function connect() {
     const {
-      getFirestore, collection, doc, onSnapshot, addDoc, updateDoc, deleteDoc, runTransaction, serverTimestamp
+      getFirestore, collection, doc, onSnapshot, addDoc, updateDoc, deleteDoc, getDocFromServer, runTransaction, serverTimestamp
     } = await import("https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js");
     if (stopped) return;
     const db = getFirestore(app);
     const roster = collection(db, "teachers");
+    const accessRef = doc(db, "teacherAccess", uid);
+    const settingsRef = doc(db, "teacherSettings", "administrators");
+    let enrollmentAllowed = false;
+
+    function renderEnrollment() {
+      enrollAdmin.hidden = !enrollmentAllowed || canEdit;
+    }
+
+    getDocFromServer(doc(db, "adminEnrollment", uid)).then(() => {
+      if (stopped) return;
+      enrollmentAllowed = true;
+      renderEnrollment();
+    }).catch(() => {});
+
+    enrollAdmin.addEventListener("click", async () => {
+      if (!enrollmentAllowed || stopped || canEdit) return;
+      enrollAdmin.disabled = true;
+      enrollmentStatus.textContent = "";
+      try {
+        await runTransaction(db, async (transaction) => {
+          const settings = await transaction.get(settingsRef);
+          if (!settings.exists()) {
+            transaction.set(settingsRef, { uids: [uid] });
+          } else if (!settings.data().uids?.includes(uid)) {
+            throw new Error("This account is not in the administrator list.");
+          }
+          transaction.set(accessRef, { role: "admin" }, { merge: true });
+        });
+        if (!stopped) enrollmentStatus.textContent = "관리자 등록을 완료했습니다.";
+      } catch {
+        if (!stopped) enrollmentStatus.textContent = "관리자 등록에 실패했습니다. Firestore 규칙과 관리자 목록을 확인해 주세요.";
+      } finally {
+        if (!stopped) enrollAdmin.disabled = false;
+      }
+    }, { signal: events.signal });
     manitto = watchManitto(db, uid, { doc, onSnapshot, runTransaction, serverTimestamp }, events.signal);
 
     async function write(action, success) {
@@ -203,6 +240,7 @@ export function watchTeacherRoster(app, uid) {
     function setAdmin(allowed) {
       canEdit = allowed;
       openAdmin.hidden = !allowed;
+      renderEnrollment();
       if (!allowed) {
         showAdmin(false);
         resetForm();
@@ -210,17 +248,17 @@ export function watchTeacherRoster(app, uid) {
       renderTeachers(removeTeacher);
     }
 
-    stopAccess = onSnapshot(doc(db, "teacherAccess", uid), { includeMetadataChanges: true }, (snapshot) => {
+    stopAccess = onSnapshot(accessRef, { includeMetadataChanges: true }, (snapshot) => {
       if (stopped) return;
       const role = snapshot.metadata.fromCache ? undefined : snapshot.data()?.role;
       approved = role === "teacher" || role === "admin";
       if (role === "admin" && !stopAdmins) {
-        stopAdmins = onSnapshot(doc(db, "teacherSettings", "administrators"), { includeMetadataChanges: true },
+        stopAdmins = onSnapshot(settingsRef, { includeMetadataChanges: true },
           (settings) => {
             if (stopped) return;
             const ids = settings.data()?.uids;
             setAdmin(!settings.metadata.fromCache && Array.isArray(ids) &&
-              ids.length === 2 && new Set(ids).size === 2 && ids.includes(uid));
+              ids.length >= 1 && ids.length <= 2 && new Set(ids).size === ids.length && ids.includes(uid));
           }, () => { if (!stopped) setAdmin(false); });
       } else if (role !== "admin") {
         stopAdmins?.();
@@ -266,6 +304,7 @@ export function watchTeacherRoster(app, uid) {
 
   save.disabled = false;
   importFile.disabled = false;
+  enrollAdmin.disabled = false;
   connect().catch(() => {
     if (stopped) return;
     section.hidden = false;
@@ -277,6 +316,8 @@ export function watchTeacherRoster(app, uid) {
     stopAccess?.();
     stopAdmins?.();
     openAdmin.hidden = true;
+    enrollAdmin.hidden = true;
+    enrollmentStatus.textContent = "";
     showAdmin(false);
     clearTeachers();
     admin.hidden = true;
