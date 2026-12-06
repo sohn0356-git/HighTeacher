@@ -1,0 +1,47 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  color: #173d35;
+  background: #e7efe7;
+}
+* { box-sizing: border-box; }
+body {
+  min-height: 100svh;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: radial-gradient(ellipse at top left, #fff9e8, transparent 70%);
+}
+main {
+  width: min(100%, 29rem);
+  padding: clamp(1.5rem, 6vw, 3rem);
+  border: 1px solid #d3ddd1;
+  border-radius: 1.75rem;
+  background: #fffdf7;
+  box-shadow: 0 1.5rem 4rem #173d3514;
+}
+header { display: flex; align-items: center; gap: .9rem; }
+header img { border-radius: 1rem; }
+header span { font-size: .77rem; font-weight: 800; letter-spacing: .15em; }
+h1 { margin: 1.5rem 0 .5rem; font-size: clamp(1.8rem, 7vw, 2.55rem); letter-spacing: -.055em; }
+p { color: #475f55; line-height: 1.65; }
+button {
+  width: 100%;
+  min-height: 3rem;
+  border: 0;
+  border-radius: .75rem;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+button:disabled { opacity: .68; cursor: default; }
+#login { margin-top: 1rem; background: #fee500; color: #191919; }
+#logout, #install { background: #173d35; color: white; }
+#status { font-size: .88rem; }
+#status:empty { display: none; }
+footer { margin-top: 1.75rem; border-top: 1px solid #dce5d9; padding-top: 1rem; }
+details { font-size: .86rem; }
+#install { margin-bottom: .75rem; }
+summary { cursor: pointer; }
+:focus-visible { outline: 3px solid #176b5a; outline-offset: 4px; }
