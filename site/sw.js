@@ -1,14 +1,35 @@
 const prefix = "highteacher-";
-const cacheName = prefix + "local";
+const revision = "local";
+const cacheName = prefix + revision;
 const shell = [
-  "./", "./style.css", "./app.js?v=2", "./roster.js", "./manitto.js", "./config.js", "./manifest.webmanifest",
+  "./", "./style.css?v=local", "./app.js?v=local", "./roster.js?v=local", "./manitto.js?v=local", "./config.js?v=local", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png",
   "./icons/maskable-512.png", "./icons/apple-touch-icon.png"
 ];
 const assets = new Set(shell.slice(1).map((path) => new URL(path, self.location).href));
 
+async function cacheRelease() {
+  const root = new URL("./", self.location);
+  const files = await Promise.all(shell.map(async (path) => {
+    const canonical = new URL(path, root);
+    const fresh = new URL(canonical);
+    fresh.searchParams.set("ht-release", revision);
+    const response = await fetch(fresh, { cache: "reload" });
+    if (!response.ok) throw new Error("Unable to fetch " + path);
+    if (path === "./") {
+      const html = await response.clone().text();
+      if (!html.includes('name="highteacher-release" content="' + revision + '"')) {
+        throw new Error("The new release is not ready on the server.");
+      }
+    }
+    return [canonical, response];
+  }));
+  const cache = await caches.open(cacheName);
+  await Promise.all(files.map(([url, response]) => cache.put(url, response)));
+}
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(shell)));
+  event.waitUntil(cacheRelease());
 });
 self.addEventListener("message", (event) => {
   if (event.data === "SKIP_WAITING") event.waitUntil(self.skipWaiting());

@@ -193,3 +193,30 @@ body:has(#teacher-home:not([hidden])) {
 }
 .bottom-tabs button span { font-size: 1.45rem; line-height: 1; }
 .bottom-tabs button[aria-selected="true"] { color: #173d35; background: #e7efe7; }
+
+#loading-screen:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: radial-gradient(ellipse at top left, #fff9e8, #e7efe7 72%);
+}
+.loading-card {
+  width: min(100%, 19rem);
+  padding: 2rem;
+  border: 1px solid #d3ddd1;
+  border-radius: 1.5rem;
+  background: #fffdf7;
+  text-align: center;
+  box-shadow: 0 1.5rem 4rem #173d3514;
+}
+.loading-card img { border-radius: 1rem; }
+.loading-card p { margin: .8rem 0 1rem; font-weight: 750; }
+.loading-card progress {
+  display: block;
+  width: 100%;
+  height: .55rem;
+  accent-color: #286851;
+}

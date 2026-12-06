@@ -34,5 +34,14 @@ await writeFile("dist/config.js", `export const config = ${JSON.stringify({ fire
 const revision = process.env.GITHUB_RUN_ID
   ? `${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`
   : "local";
+for (const path of ["app.js", "roster.js"]) {
+  const module = await readFile("site/" + path, "utf8");
+  await writeFile("dist/" + path, module.replaceAll("?v=local", "?v=" + revision));
+}
+const html = await readFile("site/index.html", "utf8");
+await writeFile("dist/index.html", html.replace(
+  'name="highteacher-release" content="local"',
+  `name="highteacher-release" content="${revision}"`
+).replaceAll("?v=local", "?v=" + revision));
 const worker = await readFile("site/sw.js", "utf8");
-await writeFile("dist/sw.js", worker.replace('prefix + "local"', `prefix + ${JSON.stringify(revision)}`));
+await writeFile("dist/sw.js", worker.replaceAll("?v=local", "?v=" + revision).replace('const revision = "local"', `const revision = ${JSON.stringify(revision)}`));

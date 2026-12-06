@@ -1,5 +1,5 @@
-import { config } from "./config.js";
-import { watchTeacherRoster } from "./roster.js";
+import { config } from "./config.js?v=local";
+import { watchTeacherRoster } from "./roster.js?v=local";
 
 const login = document.querySelector("#login");
 const logout = document.querySelector("#logout");
@@ -39,6 +39,15 @@ for (const shortcut of document.querySelectorAll("[data-open-tab]")) {
   shortcut.addEventListener("click", () =>
     selectTab(document.getElementById("tab-" + shortcut.dataset.openTab), true)
   );
+}
+
+const loading = document.querySelector("#loading-screen");
+const loadingMessage = document.querySelector("#loading-message");
+const main = document.querySelector("main");
+
+function finishLoading() {
+  main.hidden = false;
+  loading.hidden = true;
 }
 
 let signedIn = false;
@@ -85,6 +94,7 @@ backToLogin.addEventListener("click", () => {
 });
 
 renderView();
+if (guest) finishLoading();
 const status = document.querySelector("#status");
 const install = document.querySelector("#install");
 let installPrompt;
@@ -111,10 +121,19 @@ async function watchForUpdates() {
   const banner = document.querySelector("#update-banner");
   const button = document.querySelector("#apply-update");
   let applying = false;
+  let reloadAvailable = false;
+  let applyTimer;
 
+  let hadController = Boolean(workers.controller);
   workers.addEventListener("controllerchange", () => {
-    if (applying) location.reload();
-    else banner.hidden = true;
+    if (applying) {
+      window.clearTimeout(applyTimer);
+      location.reload();
+    } else if (hadController) {
+      reloadAvailable = true;
+      banner.hidden = false;
+    }
+    hadController = true;
   });
 
   const registration = await workers.register("./sw.js", { updateViaCache: "none" });
@@ -131,14 +150,28 @@ async function watchForUpdates() {
   showUpdate();
 
   button.addEventListener("click", () => {
-    if (!registration.waiting) {
+    const waiting = registration.waiting;
+    if (!waiting && !reloadAvailable) {
       banner.hidden = true;
       return;
     }
     applying = true;
     button.disabled = true;
     button.textContent = "적용 중…";
-    registration.waiting.postMessage("SKIP_WAITING");
+    loadingMessage.textContent = "업데이트 적용 중";
+    loading.hidden = false;
+    main.inert = true;
+    if (reloadAvailable && !waiting) {
+      location.reload();
+      return;
+    }
+    waiting.postMessage("SKIP_WAITING");
+    applyTimer = window.setTimeout(() => {
+      main.inert = false;
+      loading.hidden = true;
+      button.disabled = false;
+      button.textContent = "다시 시도";
+    }, 12000);
   });
 
   function checkForUpdate() {
@@ -156,6 +189,7 @@ if ("serviceWorker" in navigator) {
 
 async function startAuth() {
   if (!config.firebase) {
+    finishLoading();
     login.disabled = false;
     login.addEventListener("click", () => {
       status.textContent = "배포에 Firebase 설정이 없습니다.";
@@ -181,6 +215,7 @@ async function startAuth() {
       signedIn = Boolean(user);
       if (signedIn) setGuest(false);
       else renderView();
+      if (!main.inert) finishLoading();
     });
 
     login.addEventListener("click", async () => {
@@ -218,6 +253,7 @@ async function startAuth() {
     });
   } catch {
     status.textContent = "로그인 서비스에 연결할 수 없습니다. 연결을 확인하고 새로고침해 주세요.";
+    if (!main.inert) finishLoading();
   }
 }
 

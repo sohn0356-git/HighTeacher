@@ -1,4 +1,4 @@
-import { watchManitto } from "./manitto.js";
+import { watchManitto } from "./manitto.js?v=local";
 
 const section = document.querySelector("#teacher-roster");
 const status = document.querySelector("#roster-status");

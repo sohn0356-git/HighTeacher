@@ -3,17 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="highteacher-release" content="local">
   <meta name="theme-color" content="#173d35">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>고등부 교사 공간 · HighTeacher</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.js?v=2"></script>
+  <link rel="stylesheet" href="./style.css?v=local">
+  <script type="module" src="./app.js?v=local"></script>
 </head>
 <body>
-  <main>
+  <div id="loading-screen" role="status">
+    <div class="loading-card">
+      <img src="./icons/icon-192.png" alt="" width="64" height="64">
+      <p id="loading-message">하이티쳐 여는 중</p>
+      <progress aria-labelledby="loading-message"></progress>
+    </div>
+  </div>
+  <noscript>하이티쳐를 열려면 JavaScript를 사용 설정해 주세요.</noscript>
+  <main hidden>
     <header>
       <img src="./icons/icon-192.png" width="62" height="62" alt="">
       <span>HIGH TEACHER</span>
