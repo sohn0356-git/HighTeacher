@@ -1,6 +1,9 @@
 import { cp, readFile, writeFile } from "node:fs/promises";
 
 const rawConfig = process.env.FIREBASE_CONFIG?.trim();
+if (process.env.GITHUB_ACTIONS === "true" && !rawConfig) {
+  throw new Error("FIREBASE_CONFIG is missing. Set it for the github-pages environment.");
+}
 let firebase = null;
 if (rawConfig) {
   let webConfig;

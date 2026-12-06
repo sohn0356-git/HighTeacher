@@ -74,7 +74,10 @@ if ("serviceWorker" in navigator) {
 
 async function startAuth() {
   if (!config.firebase) {
-    status.textContent = "Google 로그인 설정을 준비하고 있습니다.";
+    login.disabled = false;
+    login.addEventListener("click", () => {
+      status.textContent = "배포에 Firebase 설정이 없습니다.";
+    });
     return;
   }
 
@@ -88,14 +91,13 @@ async function startAuth() {
     const auth = getAuth(initializeApp(config.firebase));
     const provider = new GoogleAuthProvider();
 
+    login.disabled = false;
     onAuthStateChanged(auth, (user) => {
       const signedIn = Boolean(user);
       login.hidden = signedIn;
       logout.hidden = !signedIn;
       login.disabled = false;
-      welcome.textContent = signedIn
-        ? "Google 계정으로 로그인했습니다."
-        : "Google 계정으로 가입하고 로그인하세요.";
+      welcome.hidden = !signedIn;
     });
 
     login.addEventListener("click", async () => {
@@ -104,11 +106,15 @@ async function startAuth() {
       try {
         await signInWithPopup(auth, provider);
       } catch (error) {
-        status.textContent = error.code === "auth/popup-blocked"
-          ? "팝업을 허용한 뒤 Google 로그인을 다시 시도해 주세요."
-          : error.code === "auth/popup-closed-by-user"
-            ? "Google 로그인이 취소되었습니다."
-            : "Google 로그인에 실패했습니다. 다시 시도해 주세요.";
+        const messages = {
+          "auth/popup-blocked": "팝업을 허용한 뒤 다시 시도해 주세요.",
+          "auth/popup-closed-by-user": "",
+          "auth/cancelled-popup-request": "",
+          "auth/unauthorized-domain": "Firebase에 이 사이트의 도메인을 등록해 주세요.",
+          "auth/operation-not-allowed": "Firebase에서 Google 로그인을 활성화해 주세요.",
+          "auth/network-request-failed": "인터넷 연결을 확인한 뒤 다시 시도해 주세요."
+        };
+        status.textContent = messages[error.code] ?? "Google 로그인에 실패했습니다. 다시 시도해 주세요.";
       } finally {
         login.disabled = false;
       }

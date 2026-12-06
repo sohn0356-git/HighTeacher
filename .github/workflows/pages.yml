@@ -27,7 +27,7 @@ jobs:
       - uses: actions/configure-pages@v5
       - run: node scripts/build.mjs
         env:
-          FIREBASE_CONFIG: ${{ vars.FIREBASE_CONFIG }}
+          FIREBASE_CONFIG: ${{ vars.FIREBASE_CONFIG || secrets.FIREBASE_CONFIG }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
