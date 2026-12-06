@@ -1,7 +1,7 @@
 const prefix = "highteacher-";
 const cacheName = prefix + "local";
 const shell = [
-  "./", "./style.css", "./app.js?v=2", "./config.js", "./manifest.webmanifest",
+  "./", "./style.css", "./app.js?v=2", "./roster.js", "./config.js", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png",
   "./icons/maskable-512.png", "./icons/apple-touch-icon.png"
 ];

@@ -1,4 +1,5 @@
 import { config } from "./config.js";
+import { watchTeacherRoster } from "./roster.js";
 
 const login = document.querySelector("#login");
 const logout = document.querySelector("#logout");
@@ -137,9 +138,12 @@ async function startAuth() {
     ]);
     const auth = getAuth(initializeApp(config.firebase));
     const provider = new GoogleAuthProvider();
+    let stopRoster = () => {};
 
     login.disabled = false;
     onAuthStateChanged(auth, (user) => {
+      stopRoster();
+      stopRoster = user ? watchTeacherRoster(auth.app, user.uid) : () => {};
       signedIn = Boolean(user);
       if (signedIn) setGuest(false);
       else renderView();

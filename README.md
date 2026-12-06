@@ -19,3 +19,11 @@
 안드로이드 Chrome에서는 앱 설치, 아이폰 Safari에서는 공유 → 홈 화면에 추가를 선택합니다. 첫 방문 후 오프라인에서 앱의 기본 화면을 열 수 있으며 Google 로그인에는 인터넷 연결이 필요합니다.
 
 Node.js 24에서 `node scripts/build.mjs`를 실행하면 `dist/`에 배포 파일이 만들어집니다. `python3 -m http.server 3000 --directory dist`로 확인할 수 있습니다. 로그인까지 확인하려면 빌드에 공개 웹 앱 설정을 전달하고 로컬 호스트를 Firebase 승인된 도메인에 추가하세요.
+
+## Firestore 교사 명단
+
+1. Firebase 콘솔에서 Cloud Firestore를 생성합니다. 새 데이터베이스에는 저장소의 `firestore.rules`를 적용합니다. 이미 다른 기능의 규칙이 있다면 기존 규칙을 보존하며 `teacherAccess`와 `teachers` 규칙을 합칩니다. 모든 문서에 접근을 허용하는 기존 규칙이 있으면 제거하거나 범위를 좁힙니다.
+2. 승인할 교사가 Google로 최초 로그인한 뒤 **Authentication → Users**에서 해당 계정의 UID를 확인합니다. Firestore 콘솔에서 `teacherAccess/{UID}` 문서를 만들고 문자열 필드 `role`에 `teacher` 또는 `admin`을 입력합니다.
+3. 관리자 계정으로 HighTeacher에 로그인한 뒤 **교사 명단 → 교사 명단 JSON 가져오기**에서 비공개 명단 파일을 선택합니다. JSON은 `id`, `name`, `birth_date`, `phone`, `assigned_class`, `role`을 담은 객체 배열입니다. 같은 ID의 기존 문서는 유지됩니다.
+
+명단 문서의 역할은 화면 표시용입니다. 로그인 계정의 실제 권한은 콘솔에서 관리하는 `teacherAccess` 문서로 제어합니다. 실제 명단 JSON을 저장소나 Pages 배포 폴더에 넣지 마세요.
