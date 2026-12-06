@@ -1,11 +1,6 @@
 import { cp, readFile, writeFile } from "node:fs/promises";
 
 const rawConfig = process.env.FIREBASE_CONFIG?.trim();
-const providerId = process.env.FIREBASE_KAKAO_PROVIDER_ID?.trim() || "oidc.kakao";
-if (!/^oidc\.[a-z0-9_-]+$/.test(providerId)) {
-  throw new Error("FIREBASE_KAKAO_PROVIDER_ID must be the Firebase OpenID Connect provider ID.");
-}
-
 let firebase = null;
 if (rawConfig) {
   let webConfig;
@@ -27,7 +22,7 @@ if (rawConfig) {
 }
 
 await cp("site", "dist", { recursive: true });
-await writeFile("dist/config.js", `export const config = ${JSON.stringify({ firebase, providerId })};\n`);
+await writeFile("dist/config.js", `export const config = ${JSON.stringify({ firebase })};\n`);
 const revision = process.env.GITHUB_RUN_ID
   ? `${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`
   : "local";

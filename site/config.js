@@ -1,1 +1,1 @@
-export const config = { firebase: null, providerId: "oidc.kakao" };
+export const config = { firebase: null };

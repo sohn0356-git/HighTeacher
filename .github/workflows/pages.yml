@@ -28,7 +28,6 @@ jobs:
       - run: node scripts/build.mjs
         env:
           FIREBASE_CONFIG: ${{ vars.FIREBASE_CONFIG }}
-          FIREBASE_KAKAO_PROVIDER_ID: ${{ vars.FIREBASE_KAKAO_PROVIDER_ID }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

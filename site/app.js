@@ -30,19 +30,19 @@ if ("serviceWorker" in navigator) {
 
 async function startAuth() {
   if (!config.firebase) {
-    status.textContent = "카카오 로그인 설정을 준비하고 있습니다.";
+    status.textContent = "Google 로그인 설정을 준비하고 있습니다.";
     return;
   }
 
   try {
     const [{ initializeApp }, {
-      getAuth, onAuthStateChanged, OAuthProvider, signInWithPopup, signOut
+      getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut
     }] = await Promise.all([
       import("https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js"),
       import("https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js")
     ]);
     const auth = getAuth(initializeApp(config.firebase));
-    const provider = new OAuthProvider(config.providerId);
+    const provider = new GoogleAuthProvider();
 
     onAuthStateChanged(auth, (user) => {
       const signedIn = Boolean(user);
@@ -50,8 +50,8 @@ async function startAuth() {
       logout.hidden = !signedIn;
       login.disabled = false;
       welcome.textContent = signedIn
-        ? "카카오 계정으로 로그인했습니다."
-        : "카카오 계정으로 가입하고 로그인하세요.";
+        ? "Google 계정으로 로그인했습니다."
+        : "Google 계정으로 가입하고 로그인하세요.";
     });
 
     login.addEventListener("click", async () => {
@@ -61,10 +61,10 @@ async function startAuth() {
         await signInWithPopup(auth, provider);
       } catch (error) {
         status.textContent = error.code === "auth/popup-blocked"
-          ? "팝업을 허용한 뒤 카카오 로그인을 다시 시도해 주세요."
+          ? "팝업을 허용한 뒤 Google 로그인을 다시 시도해 주세요."
           : error.code === "auth/popup-closed-by-user"
-            ? "카카오 로그인이 취소되었습니다."
-            : "카카오 로그인에 실패했습니다. 다시 시도해 주세요.";
+            ? "Google 로그인이 취소되었습니다."
+            : "Google 로그인에 실패했습니다. 다시 시도해 주세요.";
       } finally {
         login.disabled = false;
       }

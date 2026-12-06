@@ -36,7 +36,7 @@ button {
   cursor: pointer;
 }
 button:disabled { opacity: .68; cursor: default; }
-#login { margin-top: 1rem; background: #fee500; color: #191919; }
+#login { margin-top: 1rem; background: white; color: #173d35; border: 1px solid #9aaba2; }
 #logout, #install { background: #173d35; color: white; }
 #status { font-size: .88rem; }
 #status:empty { display: none; }
