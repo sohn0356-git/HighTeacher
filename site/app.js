@@ -9,6 +9,38 @@ const homeTitle = document.querySelector("#home-title");
 const homeStatus = document.querySelector("#home-status");
 const skipLogin = document.querySelector("#skip-login");
 const backToLogin = document.querySelector("#back-to-login");
+const tabs = [...document.querySelectorAll(".bottom-tabs [role=tab]")];
+function selectTab(selected, focus = false) {
+  for (const tab of tabs) {
+    const active = tab === selected;
+    tab.setAttribute("aria-selected", String(active));
+    tab.tabIndex = active ? 0 : -1;
+    document.getElementById(tab.getAttribute("aria-controls")).hidden = !active;
+  }
+  if (focus) selected.focus();
+}
+
+tabs.forEach((tab, index) => {
+  tab.addEventListener("click", () => selectTab(tab));
+  tab.addEventListener("keydown", (event) => {
+    const last = tabs.length - 1;
+    const target = {
+      ArrowLeft: (index + last) % tabs.length,
+      ArrowRight: (index + 1) % tabs.length,
+      Home: 0,
+      End: last
+    }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    selectTab(tabs[target], true);
+  });
+});
+for (const shortcut of document.querySelectorAll("[data-open-tab]")) {
+  shortcut.addEventListener("click", () =>
+    selectTab(document.getElementById("tab-" + shortcut.dataset.openTab), true)
+  );
+}
+
 let signedIn = false;
 let guest = false;
 
@@ -24,6 +56,8 @@ function renderView() {
   home.hidden = !showHome;
   logout.hidden = !signedIn;
   backToLogin.hidden = signedIn;
+  document.querySelector("#guest-roster").hidden = signedIn || !guest;
+  if (!showHome) selectTab(tabs[0]);
   if (showHome) {
     document.querySelector("#home-date").textContent =
       new Intl.DateTimeFormat("ko-KR", { dateStyle: "full" }).format(new Date());
