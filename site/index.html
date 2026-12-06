@@ -22,12 +22,32 @@
       <span role="status">새 버전이 준비됐어요</span>
       <button id="apply-update" type="button">업데이트</button>
     </div>
-    <section aria-labelledby="title">
+    <section id="entry" aria-labelledby="title">
       <h1 id="title">고등부 교사 공간</h1>
-      <p id="welcome" hidden>Google 계정으로 로그인했습니다.</p>
       <button id="login" type="button" disabled>Google로 계속하기</button>
-      <button id="logout" type="button" hidden>로그아웃</button>
+      <button id="skip-login" type="button">로그인 건너뛰기</button>
       <p id="status" role="status"></p>
+    </section>
+    <section id="teacher-home" aria-labelledby="home-title" hidden>
+      <div class="home-heading">
+        <div>
+          <p id="home-date"></p>
+          <h1 id="home-title" tabindex="-1">교사 홈</h1>
+        </div>
+        <button id="back-to-login" type="button" hidden>로그인으로 돌아가기</button>
+        <button id="logout" type="button" hidden>로그아웃</button>
+      </div>
+      <div class="home-cards">
+        <section aria-labelledby="schedule-title">
+          <h2 id="schedule-title">일정</h2>
+          <p>표시할 일정이 없습니다.</p>
+        </section>
+        <section aria-labelledby="materials-title">
+          <h2 id="materials-title">수업 자료</h2>
+          <p>표시할 자료가 없습니다.</p>
+        </section>
+      </div>
+      <p id="home-status" role="status"></p>
     </section>
     <footer>
       <button id="install" type="button" hidden>앱 설치</button>

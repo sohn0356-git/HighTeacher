@@ -64,3 +64,43 @@ details { font-size: .86rem; }
 #install { margin-bottom: .75rem; }
 summary { cursor: pointer; }
 :focus-visible { outline: 3px solid #176b5a; outline-offset: 4px; }
+
+#skip-login {
+  margin-top: .5rem;
+  background: transparent;
+  color: #475f55;
+  font-weight: 600;
+}
+#skip-login:hover { background: #e7efe7; }
+main:has(#teacher-home:not([hidden])) { width: min(100%, 38rem); }
+.home-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: .75rem;
+  margin: 1.5rem 0 1.25rem;
+}
+.home-heading h1 { margin: .15rem 0 0; }
+#home-date { margin: 0; font-size: .9rem; }
+#back-to-login, #logout {
+  width: auto;
+  min-height: 2.75rem;
+  padding-inline: .85rem;
+}
+#back-to-login { background: #e7efe7; color: #173d35; }
+.home-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: .75rem;
+}
+.home-cards section {
+  min-height: 7rem;
+  padding: 1rem;
+  border: 1px solid #dce5d9;
+  border-radius: 1rem;
+  background: #f7faf4;
+}
+.home-cards h2 { margin: 0 0 .5rem; font-size: 1rem; }
+.home-cards p { margin: 0; font-size: .875rem; }
+#home-status:empty { display: none; }

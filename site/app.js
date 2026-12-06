@@ -2,7 +2,54 @@ import { config } from "./config.js";
 
 const login = document.querySelector("#login");
 const logout = document.querySelector("#logout");
-const welcome = document.querySelector("#welcome");
+const entry = document.querySelector("#entry");
+const home = document.querySelector("#teacher-home");
+const homeTitle = document.querySelector("#home-title");
+const homeStatus = document.querySelector("#home-status");
+const skipLogin = document.querySelector("#skip-login");
+const backToLogin = document.querySelector("#back-to-login");
+let signedIn = false;
+let guest = false;
+
+try {
+  guest = sessionStorage.getItem("highteacher-guest") === "true";
+} catch {
+  // Guest mode also works when browser storage is unavailable.
+}
+
+function renderView() {
+  const showHome = signedIn || guest;
+  entry.hidden = showHome;
+  home.hidden = !showHome;
+  logout.hidden = !signedIn;
+  backToLogin.hidden = signedIn;
+  if (showHome) {
+    document.querySelector("#home-date").textContent =
+      new Intl.DateTimeFormat("ko-KR", { dateStyle: "full" }).format(new Date());
+  }
+}
+
+function setGuest(value) {
+  guest = value;
+  try {
+    sessionStorage.setItem("highteacher-guest", String(value));
+  } catch {
+    // Keep the guest choice in memory for this page.
+  }
+  renderView();
+}
+
+skipLogin.addEventListener("click", () => {
+  setGuest(true);
+  homeTitle.focus();
+});
+
+backToLogin.addEventListener("click", () => {
+  setGuest(false);
+  skipLogin.focus();
+});
+
+renderView();
 const status = document.querySelector("#status");
 const install = document.querySelector("#install");
 let installPrompt;
@@ -93,11 +140,9 @@ async function startAuth() {
 
     login.disabled = false;
     onAuthStateChanged(auth, (user) => {
-      const signedIn = Boolean(user);
-      login.hidden = signedIn;
-      logout.hidden = !signedIn;
-      login.disabled = false;
-      welcome.hidden = !signedIn;
+      signedIn = Boolean(user);
+      if (signedIn) setGuest(false);
+      else renderView();
     });
 
     login.addEventListener("click", async () => {
@@ -105,6 +150,7 @@ async function startAuth() {
       status.textContent = "";
       try {
         await signInWithPopup(auth, provider);
+        homeTitle.focus();
       } catch (error) {
         const messages = {
           "auth/popup-blocked": "팝업을 허용한 뒤 다시 시도해 주세요.",
@@ -122,11 +168,12 @@ async function startAuth() {
 
     logout.addEventListener("click", async () => {
       logout.disabled = true;
-      status.textContent = "";
+      homeStatus.textContent = "";
       try {
         await signOut(auth);
+        login.focus();
       } catch {
-        status.textContent = "로그아웃하지 못했습니다. 다시 시도해 주세요.";
+        homeStatus.textContent = "로그아웃하지 못했습니다. 다시 시도해 주세요.";
       } finally {
         logout.disabled = false;
       }
