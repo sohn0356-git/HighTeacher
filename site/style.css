@@ -24,6 +24,25 @@ main {
 header { display: flex; align-items: center; gap: .9rem; }
 header img { border-radius: 1rem; }
 header span { font-size: .77rem; font-weight: 800; letter-spacing: .15em; }
+#update-banner:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem .75rem;
+  margin-top: 1rem;
+  padding: .5rem .65rem .5rem .85rem;
+  border-radius: .85rem;
+  background: #e7efe7;
+  font-size: .875rem;
+}
+#apply-update {
+  width: auto;
+  min-height: 2.75rem;
+  padding-inline: .85rem;
+  background: #173d35;
+  color: white;
+}
 h1 { margin: 1.5rem 0 .5rem; font-size: clamp(1.8rem, 7vw, 2.55rem); letter-spacing: -.055em; }
 p { color: #475f55; line-height: 1.65; }
 button {

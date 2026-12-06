@@ -24,8 +24,52 @@ window.addEventListener("appinstalled", () => {
   document.querySelector("#install-help").hidden = true;
 });
 
+async function watchForUpdates() {
+  const workers = navigator.serviceWorker;
+  const banner = document.querySelector("#update-banner");
+  const button = document.querySelector("#apply-update");
+  let applying = false;
+
+  workers.addEventListener("controllerchange", () => {
+    if (applying) location.reload();
+    else banner.hidden = true;
+  });
+
+  const registration = await workers.register("./sw.js", { updateViaCache: "none" });
+  function showUpdate() {
+    if (registration.waiting && workers.controller) banner.hidden = false;
+  }
+
+  function watchInstall() {
+    registration.installing?.addEventListener("statechange", showUpdate);
+  }
+
+  registration.addEventListener("updatefound", watchInstall);
+  watchInstall();
+  showUpdate();
+
+  button.addEventListener("click", () => {
+    if (!registration.waiting) {
+      banner.hidden = true;
+      return;
+    }
+    applying = true;
+    button.disabled = true;
+    button.textContent = "적용 중…";
+    registration.waiting.postMessage("SKIP_WAITING");
+  });
+
+  function checkForUpdate() {
+    if (!document.hidden) registration.update().catch(() => {});
+  }
+
+  document.addEventListener("visibilitychange", checkForUpdate);
+  window.setInterval(checkForUpdate, 5 * 60 * 1000);
+  checkForUpdate();
+}
+
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js").catch(console.error);
+  watchForUpdates().catch(console.error);
 }
 
 async function startAuth() {
