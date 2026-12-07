@@ -117,7 +117,7 @@ main:has(#teacher-home:not([hidden])) { width: min(100%, 38rem); }
   padding-inline: .85rem;
 }
 #back-to-login { background: #e7efe7; color: #173d35; }
-#enrollment-status:empty, #home-status:empty { display: none; }
+#home-status:empty { display: none; }
 
 #teacher-roster { margin-top: 1.5rem; }
 #roster-status:empty { display: none; }
@@ -137,7 +137,7 @@ main:has(#teacher-home:not([hidden])) { width: min(100%, 38rem); }
 #teacher-list button { width: auto; padding-inline: .75rem; margin: .35rem .35rem 0 0; }
 
 main:has(#admin-page:not([hidden])) { width: min(100%, 38rem); }
-#open-admin, #close-admin, #enroll-admin {
+#open-admin, #close-admin {
   width: auto;
   min-height: 2.75rem;
   padding-inline: .85rem;

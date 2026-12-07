@@ -7,10 +7,9 @@ const list = document.querySelector("#teacher-list");
 const form = document.querySelector("#teacher-form");
 const cancel = document.querySelector("#cancel-edit");
 const importFile = document.querySelector("#roster-import");
+const emptyRoster = document.querySelector("#roster-import-help");
 const general = document.querySelector("#teacher-home");
 const adminPage = document.querySelector("#admin-page");
-const enrollAdmin = document.querySelector("#enroll-admin");
-const enrollmentStatus = document.querySelector("#enrollment-status");
 const openAdmin = document.querySelector("#open-admin");
 const closeAdmin = document.querySelector("#close-admin");
 const generalRoster = document.querySelector("#general-roster");
@@ -92,6 +91,7 @@ export function watchTeacherRoster(app, uid) {
 
   function renderTeachers(removeTeacher) {
     list.replaceChildren();
+    emptyRoster.hidden = teachers.length > 0;
     for (const teacher of teachers) {
       const row = document.createElement("li");
       const name = document.createElement("strong");
@@ -130,46 +130,13 @@ export function watchTeacherRoster(app, uid) {
 
   async function connect() {
     const {
-      getFirestore, collection, doc, onSnapshot, addDoc, updateDoc, deleteDoc, getDocFromServer, runTransaction, serverTimestamp
+      getFirestore, collection, doc, onSnapshot, addDoc, updateDoc, deleteDoc, runTransaction, serverTimestamp
     } = await import("https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js");
     if (stopped) return;
     const db = getFirestore(app);
     const roster = collection(db, "teachers");
     const accessRef = doc(db, "teacherAccess", uid);
     const settingsRef = doc(db, "teacherSettings", "administrators");
-    let enrollmentAllowed = false;
-
-    function renderEnrollment() {
-      enrollAdmin.hidden = !enrollmentAllowed || canEdit;
-    }
-
-    getDocFromServer(doc(db, "adminEnrollment", uid)).then(() => {
-      if (stopped) return;
-      enrollmentAllowed = true;
-      renderEnrollment();
-    }).catch(() => {});
-
-    enrollAdmin.addEventListener("click", async () => {
-      if (!enrollmentAllowed || stopped || canEdit) return;
-      enrollAdmin.disabled = true;
-      enrollmentStatus.textContent = "";
-      try {
-        await runTransaction(db, async (transaction) => {
-          const settings = await transaction.get(settingsRef);
-          if (!settings.exists()) {
-            transaction.set(settingsRef, { uids: [uid] });
-          } else if (!settings.data().uids?.includes(uid)) {
-            throw new Error("This account is not in the administrator list.");
-          }
-          transaction.set(accessRef, { role: "admin" }, { merge: true });
-        });
-        if (!stopped) enrollmentStatus.textContent = "관리자 등록을 완료했습니다.";
-      } catch {
-        if (!stopped) enrollmentStatus.textContent = "관리자 등록에 실패했습니다. Firestore 규칙과 관리자 목록을 확인해 주세요.";
-      } finally {
-        if (!stopped) enrollAdmin.disabled = false;
-      }
-    }, { signal: events.signal });
     manitto = watchManitto(db, uid, { doc, onSnapshot, runTransaction, serverTimestamp }, events.signal);
 
     async function write(action, success) {
@@ -240,7 +207,6 @@ export function watchTeacherRoster(app, uid) {
     function setAdmin(allowed) {
       canEdit = allowed;
       openAdmin.hidden = !allowed;
-      renderEnrollment();
       if (!allowed) {
         showAdmin(false);
         resetForm();
@@ -304,7 +270,6 @@ export function watchTeacherRoster(app, uid) {
 
   save.disabled = false;
   importFile.disabled = false;
-  enrollAdmin.disabled = false;
   connect().catch(() => {
     if (stopped) return;
     section.hidden = false;
@@ -316,8 +281,6 @@ export function watchTeacherRoster(app, uid) {
     stopAccess?.();
     stopAdmins?.();
     openAdmin.hidden = true;
-    enrollAdmin.hidden = true;
-    enrollmentStatus.textContent = "";
     showAdmin(false);
     clearTeachers();
     admin.hidden = true;
