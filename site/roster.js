@@ -3,6 +3,7 @@ import { watchManitto } from "./manitto.js?v=local";
 const section = document.querySelector("#teacher-roster");
 const status = document.querySelector("#roster-status");
 const admin = document.querySelector("#roster-admin");
+const rosterTitle = document.querySelector("#roster-title");
 const list = document.querySelector("#teacher-list");
 const form = document.querySelector("#teacher-form");
 const cancel = document.querySelector("#cancel-edit");
@@ -63,6 +64,7 @@ export function watchTeacherRoster(app, uid) {
     if (changed) general.hidden = value;
     (value ? adminRoster : generalRoster).append(section);
     admin.hidden = !value;
+    rosterTitle.textContent = value ? "교사 명단 관리" : "교사 명단";
     manitto?.setEnabled(value);
     if (changed && !stopped) {
       (value ? document.querySelector("#admin-title") : openAdmin).focus();
@@ -140,15 +142,19 @@ export function watchTeacherRoster(app, uid) {
     manitto = watchManitto(db, uid, { doc, onSnapshot, runTransaction, serverTimestamp }, events.signal);
 
     async function write(action, success) {
-      if (!canEdit || pending || stopped) return;
+      if (!adminView || !canEdit || pending || stopped) return;
       pending = true;
       save.disabled = true;
       importFile.disabled = true;
       try {
         await action();
         if (!stopped && canEdit) status.textContent = success;
-      } catch {
-        if (!stopped && canEdit) status.textContent = "명단을 저장하지 못했습니다. 입력값과 권한을 확인해 주세요.";
+      } catch (error) {
+        if (!stopped && canEdit) {
+          status.textContent = error?.code === "permission-denied"
+            ? "Firestore에서 명단 변경을 거부했습니다. 관리자 권한과 보안 규칙을 확인해 주세요."
+            : "명단을 저장하지 못했습니다. 입력값과 연결 상태를 확인해 주세요.";
+        }
       } finally {
         pending = false;
         if (!stopped) {
