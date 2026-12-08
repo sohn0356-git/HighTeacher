@@ -220,3 +220,24 @@ body:has(#teacher-home:not([hidden])) {
   height: .55rem;
   accent-color: #286851;
 }
+
+.workspace-form { display: grid; gap: .65rem; margin-block: .85rem; }
+.workspace-form[hidden] { display: none; }
+.workspace-form label { display: grid; gap: .25rem; }
+.workspace-form :is(input,textarea,select), #bulletin-date, .calendar-month, #signup-list select {
+  width: 100%; min-width: 0; padding: .5rem; border: 1px solid #9aaba2;
+  border-radius: .5rem; background: white; color: inherit; font: inherit;
+}
+.workspace-form button, #signup-list button { color: #173d35; background: #e7efe7; }
+.workspace-form button[type="submit"] { background: #173d35; color: white; }
+.bulletin-table { overflow-x: auto; }
+.bulletin-table table { border-collapse: collapse; min-width: 45rem; }
+.bulletin-table caption { text-align: left; font-weight: 750; padding-block: .5rem; }
+.bulletin-table th, .bulletin-table td { padding: .25rem; border: 1px solid #d3ddd1; }
+.bulletin-table th { background: #dce9e2; }
+.bulletin-table input { min-width: 4.7rem; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: .2rem; margin-top: .6rem; text-align: center; }
+.calendar-grid button { min-height: 2.3rem; color: #173d35; background: #edf3ed; font-size: .8rem; }
+.calendar-grid button[aria-pressed="true"] { background: #173d35; color: white; }
+#signup-list li { margin-block: .75rem; overflow-wrap: anywhere; }
+:is(#bulletin-status,#calendar-status,#signup-status,#personal-status):empty { display:none; }

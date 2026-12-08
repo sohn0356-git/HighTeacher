@@ -121,6 +121,7 @@ async function watchForUpdates() {
   const banner = document.querySelector("#update-banner");
   const button = document.querySelector("#apply-update");
   const adminPage = document.querySelector("#admin-page");
+  const bulletinForm = document.querySelector("#bulletin-form");
   let applying = false;
   let reloadAvailable = false;
   let retryRequired = false;
@@ -133,7 +134,8 @@ async function watchForUpdates() {
     const waiting = workers.controller ? registration.waiting : null;
     if (applying || document.hidden || (!waiting && !reloadAvailable)) return;
 
-    const safe = !main.hidden && adminPage.hidden && !login.hasAttribute("aria-busy");
+    const safe = !main.hidden && adminPage.hidden && !login.hasAttribute("aria-busy")
+      && !bulletinForm.hasAttribute("data-unsaved");
     banner.hidden = false;
     button.hidden = !retryRequired || !safe;
     if (!safe || (retryRequired && !force)) return;
@@ -182,6 +184,7 @@ async function watchForUpdates() {
   const screenChanges = new MutationObserver(() => applyUpdate());
   screenChanges.observe(main, { attributeFilter: ["hidden"] });
   screenChanges.observe(adminPage, { attributeFilter: ["hidden"] });
+  screenChanges.observe(bulletinForm, { attributeFilter: ["data-unsaved"] });
   screenChanges.observe(login, { attributeFilter: ["aria-busy"] });
 
   function checkForUpdate() {
@@ -222,7 +225,7 @@ async function startAuth() {
     login.disabled = false;
     onAuthStateChanged(auth, (user) => {
       stopRoster();
-      stopRoster = user ? watchTeacherRoster(auth.app, user.uid) : () => {};
+      stopRoster = user ? watchTeacherRoster(auth.app, user) : () => {};
       signedIn = Boolean(user);
       if (signedIn) setGuest(false);
       else renderView();

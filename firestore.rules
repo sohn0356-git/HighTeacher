@@ -51,14 +51,106 @@ service cloud.firestore {
         && record.role in ['teacher', 'admin'];
     }
 
+    function approvedTeacher() {
+      return hasRole(['teacher', 'admin']);
+    }
+
+    function sameAccount(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function profileOwner(id) {
+      return approvedTeacher()
+        && get(/databases/$(database)/documents/teacherAccess/$(request.auth.uid)).data.get('teacherId', '') == id;
+    }
+
+    function shortText(value, limit) {
+      return value is string && value.size() <= limit;
+    }
+
+    function dated(record) {
+      return record.date is string && record.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && shortText(record.title, 120) && record.title.size() > 0
+        && record.owner == request.auth.uid && record.createdAt == request.time;
+    }
+
+    match /teacherSignup/{uid} {
+      allow get: if sameAccount(uid) || isAdmin();
+      allow list, delete: if isAdmin();
+      allow create, update: if sameAccount(uid)
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email_verified == true
+        && (!exists(/databases/$(database)/documents/teacherAccess/$(uid))
+          || get(/databases/$(database)/documents/teacherAccess/$(uid)).data.get('teacherId', '') == '')
+        && request.resource.data.keys().hasOnly(['name', 'email', 'requestedAt'])
+        && shortText(request.resource.data.name, 100)
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.requestedAt == request.time;
+    }
+
+    match /teacherLinks/{id} {
+      allow get: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid is string
+        && exists(/databases/$(database)/documents/teachers/$(id))
+        && getAfter(/databases/$(database)/documents/teacherAccess/$(request.resource.data.uid)).data.teacherId == id;
+    }
+
+    function validLink(uid) {
+      let record = request.resource.data;
+      return isAdmin()
+        && record.keys().hasOnly(['role', 'teacherId'])
+        && record.teacherId is string
+        && exists(/databases/$(database)/documents/teacherSignup/$(uid))
+        && getAfter(/databases/$(database)/documents/teacherLinks/$(record.teacherId)).data.uid == uid;
+    }
+
+    match /bulletins/{day} {
+      allow read: if approvedTeacher();
+      allow create, update: if approvedTeacher()
+        && day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.keys().hasOnly(['title', 'place', 'announcements', 'notes', 'rows', 'revision', 'updatedBy', 'updatedAt'])
+        && shortText(request.resource.data.title, 160) && request.resource.data.title.size() > 0
+        && shortText(request.resource.data.place, 240)
+        && shortText(request.resource.data.announcements, 3000)
+        && shortText(request.resource.data.notes, 3000)
+        && request.resource.data.rows is list && request.resource.data.rows.size() <= 24
+        && request.resource.data.revision is int && request.resource.data.revision >= 1
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /calendarEvents/{id} {
+      allow read: if approvedTeacher();
+      allow create: if approvedTeacher()
+        && request.resource.data.keys().hasOnly(['title', 'date', 'owner', 'createdAt', 'place'])
+        && dated(request.resource.data) && shortText(request.resource.data.place, 120);
+    }
+
+    match /teacherTasks/{id} {
+      allow read: if approvedTeacher();
+      allow create: if approvedTeacher()
+        && request.resource.data.keys().hasOnly(['title', 'date', 'owner', 'createdAt', 'detail', 'assignees'])
+        && dated(request.resource.data) && shortText(request.resource.data.detail, 1000)
+        && request.resource.data.assignees is list && request.resource.data.assignees.size() >= 1
+        && request.resource.data.assignees.size() <= 100;
+    }
+
     match /teacherAccess/{uid} {
-      allow get: if request.auth != null && request.auth.uid == uid;
+      allow get: if sameAccount(uid) || isAdmin();
+      allow create: if validLink(uid) && request.resource.data.role == 'teacher';
+      allow update: if validLink(uid) && resource.data.get('teacherId', '') == ''
+        && request.resource.data.role == resource.data.role;
 
     }
 
     match /teachers/{id} {
       allow read: if hasRole(['teacher', 'admin']);
-      allow create, update: if isAdmin() && validTeacher(request.resource.data);
+      allow create: if isAdmin() && validTeacher(request.resource.data);
+      allow update: if validTeacher(request.resource.data) && (isAdmin()
+        || (profileOwner(id)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'birth_date', 'phone'])));
       allow delete: if isAdmin();
     }
   }

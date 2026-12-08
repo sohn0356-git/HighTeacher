@@ -2,7 +2,7 @@ const prefix = "highteacher-";
 const revision = "local";
 const cacheName = prefix + revision;
 const shell = [
-  "./", "./style.css?v=local", "./app.js?v=local", "./roster.js?v=local", "./manitto.js?v=local", "./config.js?v=local", "./manifest.webmanifest",
+  "./", "./style.css?v=local", "./app.js?v=local", "./roster.js?v=local", "./workspace.js?v=local", "./bulletin.js?v=local", "./manitto.js?v=local", "./config.js?v=local", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png",
   "./icons/maskable-512.png", "./icons/apple-touch-icon.png"
 ];

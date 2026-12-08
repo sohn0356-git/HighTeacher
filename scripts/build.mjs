@@ -34,7 +34,7 @@ await writeFile("dist/config.js", `export const config = ${JSON.stringify({ fire
 const revision = process.env.GITHUB_RUN_ID
   ? `${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`
   : "local";
-for (const path of ["app.js", "roster.js"]) {
+for (const path of ["app.js", "roster.js", "workspace.js", "bulletin.js"]) {
   const module = await readFile("site/" + path, "utf8");
   await writeFile("dist/" + path, module.replaceAll("?v=local", "?v=" + revision));
 }

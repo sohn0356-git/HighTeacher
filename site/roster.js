@@ -1,3 +1,4 @@
+import { watchWorkspace } from "./workspace.js?v=local";
 import { watchManitto } from "./manitto.js?v=local";
 
 const section = document.querySelector("#teacher-roster");
@@ -42,7 +43,8 @@ function teacherFields(data) {
   return { ...record, role: data.role };
 }
 
-export function watchTeacherRoster(app, uid) {
+export function watchTeacherRoster(app, user) {
+  const { uid } = user;
   let stopped = false;
   let approved = false;
   let canEdit = false;
@@ -51,6 +53,7 @@ export function watchTeacherRoster(app, uid) {
   let stopAccess;
   let stopAdmins;
   let manitto;
+  let workspace;
   let adminView = false;
   let stopTeachers;
   let teachers = [];
@@ -66,6 +69,7 @@ export function watchTeacherRoster(app, uid) {
     admin.hidden = !value;
     rosterTitle.textContent = value ? "교사 명단 관리" : "교사 명단";
     manitto?.setEnabled(value);
+    workspace?.setAdmin(value);
     if (changed && !stopped) {
       (value ? document.querySelector("#admin-title") : openAdmin).focus();
     }
@@ -126,19 +130,22 @@ export function watchTeacherRoster(app, uid) {
     stopTeachers = undefined;
     teachers = [];
     manitto?.setRoster(teachers);
+    workspace?.setRoster(teachers);
     list.replaceChildren();
     resetForm();
   }
 
   async function connect() {
+    const sdk = await import("https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js");
     const {
       getFirestore, collection, doc, onSnapshot, addDoc, updateDoc, deleteDoc, runTransaction, serverTimestamp
-    } = await import("https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js");
+    } = sdk;
     if (stopped) return;
     const db = getFirestore(app);
     const roster = collection(db, "teachers");
     const accessRef = doc(db, "teacherAccess", uid);
     const settingsRef = doc(db, "teacherSettings", "administrators");
+    workspace = watchWorkspace(db, user, sdk, events.signal);
     manitto = watchManitto(db, uid, { doc, onSnapshot, runTransaction, serverTimestamp }, events.signal);
 
     async function write(action, success) {
@@ -224,6 +231,7 @@ export function watchTeacherRoster(app, uid) {
       if (stopped) return;
       const role = snapshot.metadata.fromCache ? undefined : snapshot.data()?.role;
       approved = role === "teacher" || role === "admin";
+      workspace.setAccess(approved ? snapshot.data() : null, !snapshot.metadata.fromCache);
       if (role === "admin" && !stopAdmins) {
         stopAdmins = onSnapshot(settingsRef, { includeMetadataChanges: true },
           (settings) => {
@@ -256,6 +264,7 @@ export function watchTeacherRoster(app, uid) {
           .sort((a, b) => a.name.localeCompare(b.name, "ko"));
         renderTeachers(removeTeacher);
         manitto.setRoster(teachers);
+        workspace.setRoster(teachers);
         if (!pending) status.textContent = teachers.length ? "" : "등록된 교사가 없습니다.";
       }, () => {
         if (stopped || !approved) return;
@@ -265,6 +274,7 @@ export function watchTeacherRoster(app, uid) {
     }, () => {
       if (stopped) return;
       approved = false;
+      workspace.setAccess(null, false);
       stopAdmins?.();
       stopAdmins = undefined;
       setAdmin(false);
@@ -284,6 +294,7 @@ export function watchTeacherRoster(app, uid) {
   return () => {
     stopped = true;
     events.abort();
+    workspace?.stop();
     stopAccess?.();
     stopAdmins?.();
     openAdmin.hidden = true;
