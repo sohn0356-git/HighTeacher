@@ -151,7 +151,7 @@ main:has(#admin-page:not([hidden])) { width: min(100%, 38rem); }
 #manitto-draw { margin-top: .75rem; background: #173d35; color: white; }
 #manitto-status:empty, #manitto-results:empty { display: none; }
 
-body:has(#teacher-home:not([hidden])) {
+body:has(:is(#teacher-home, #admin-page):not([hidden])) {
   padding-bottom: calc(6.25rem + env(safe-area-inset-bottom));
 }
 .tab-panel { min-height: 11rem; padding-top: 1rem; }
