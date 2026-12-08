@@ -40,9 +40,17 @@ service cloud.firestore {
       return value == null || (value is string && value.size() <= limit);
     }
 
+    function validAvatar(avatar) {
+      return avatar is map && avatar.keys().hasOnly(['skin', 'hair', 'outfit'])
+        && avatar.skin is int && avatar.skin >= 0 && avatar.skin <= 2
+        && avatar.hair is int && avatar.hair >= 0 && avatar.hair <= 3
+        && avatar.outfit is int && avatar.outfit >= 0 && avatar.outfit <= 5;
+    }
+
     function validTeacher(record) {
       let fields = ['name', 'birth_date', 'phone', 'assigned_class', 'role'];
-      return record.keys().hasAll(fields) && record.keys().hasOnly(fields)
+      return record.keys().hasAll(fields) && record.keys().hasOnly(fields.concat(["avatar"]))
+        && (!("avatar" in record) || validAvatar(record.avatar))
         && record.name is string && record.name.size() > 0 && record.name.size() <= 100
         && (record.birth_date == null
           || (record.birth_date is string && record.birth_date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
@@ -169,7 +177,7 @@ service cloud.firestore {
       allow create: if isAdmin() && validTeacher(request.resource.data);
       allow update: if validTeacher(request.resource.data) && (isAdmin()
         || (profileOwner(id)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'birth_date', 'phone'])));
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'birth_date', 'phone', 'avatar'])));
       allow delete: if isAdmin();
     }
   }

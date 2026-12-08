@@ -117,7 +117,14 @@
             <label>이름 <input name="name" required maxlength="100"></label>
             <label>생년월일 <input name="birth_date" type="date"></label>
             <label>전화번호 <input name="phone" type="tel" maxlength="30"></label>
-            <button type="submit">내 정보 저장</button>
+            <fieldset class="avatar-editor">
+              <legend>내 캐릭터</legend>
+              <canvas id="my-avatar-preview" aria-label="내 캐릭터 미리보기"></canvas>
+              <label>피부색 <select name="avatar_skin"><option value="0">살구</option><option value="1">황갈색</option><option value="2">갈색</option></select></label>
+              <label>머리색 <select name="avatar_hair"><option value="0">검정</option><option value="1">갈색</option><option value="2">금빛</option><option value="3">보라빛</option></select></label>
+              <label>옷 색상 <select name="avatar_outfit"><option value="0">초록</option><option value="1">노랑</option><option value="2">보라</option><option value="3">분홍</option><option value="4">파랑</option><option value="5">빨강</option></select></label>
+            </fieldset>
+            <button type="submit">내 정보와 캐릭터 저장</button>
           </form>
           <h3>맡은 역할과 할 일</h3>
           <p id="my-role"></p>
@@ -204,8 +211,15 @@
           </form>
           <label>교사 명단 JSON 가져오기 <input id="roster-import" type="file" accept=".json,application/json"></label>
         </div>
-        <ul id="teacher-list"></ul>
+        <div id="teacher-meadow" aria-label="교사 아바타가 있는 초원" hidden></div>
+        <ul id="teacher-list" hidden></ul>
       </section>
+    <dialog id="teacher-details" aria-labelledby="teacher-detail-name">
+      <form method="dialog"><button aria-label="교사 정보 닫기">닫기</button></form>
+      <canvas id="teacher-detail-avatar" aria-hidden="true"></canvas>
+      <h2 id="teacher-detail-name"></h2>
+      <dl id="teacher-detail-fields"></dl>
+    </dialog>
     <footer>
       <button id="install" type="button" hidden>앱 설치</button>
       <details id="install-help">

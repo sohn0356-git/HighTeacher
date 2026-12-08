@@ -318,3 +318,85 @@ main:has(#teacher-home:not([hidden]) #panel-bulletin:not([hidden])) { width: min
   }
   #home-bulletin-content .bulletin-table td:empty { display: none; }
 }
+
+#teacher-meadow:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 5rem), 1fr));
+  align-content: start;
+  gap: .9rem .35rem;
+  min-height: 16rem;
+  padding: 3rem .8rem 1.25rem;
+  border: 1px solid #8db98c;
+  border-radius: 1rem;
+  position: relative;
+  isolation: isolate;
+  background-color: #aed08c;
+  background-image:
+    repeating-conic-gradient(#c6df9d80 0% 25%, transparent 0% 50%),
+    linear-gradient(#c7e4af, #9bc982 45%, #85b96f);
+  background-size: 18px 18px, 100% 100%;
+}
+#teacher-meadow::before, #teacher-meadow::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  width: .45rem;
+  height: .45rem;
+  background: #fff0b4;
+  box-shadow: .45rem 0 #fff0b4, 0 .45rem #fff0b4, 1.75rem .8rem #fff5e5,
+      2.2rem .8rem #fff5e5, 4.1rem -.25rem #ffda86, 4.55rem -.25rem #ffda86;
+}
+#teacher-meadow::before { inset: 1.2rem auto auto 1rem; }
+#teacher-meadow::after { inset: auto 5.6rem 1rem auto; }
+.meadow-avatar {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: .15rem;
+  min-width: 0;
+  min-height: 5.2rem;
+  padding: 0;
+  background: transparent;
+  color: #173d35;
+  touch-action: manipulation;
+}
+.meadow-avatar canvas, #teacher-detail-avatar, #my-avatar-preview { image-rendering: pixelated; }
+.meadow-avatar canvas { width: 3.1rem; height: auto; }
+.meadow-avatar span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: .16rem .38rem;
+  border-radius: .35rem;
+  background: #fffdf7e8;
+  font-size: .72rem;
+}
+.meadow-avatar:is(:hover, :focus-visible) { animation-play-state: paused; }
+.meadow-avatar:is(:hover, :focus-visible) span { background: #173d35; color: #fffdf7; }
+@media (prefers-reduced-motion: no-preference) {
+  .meadow-avatar { animation: meadow-walk var(--walk-time) ease-in-out infinite; }
+  @keyframes meadow-walk {
+    0%, 100% { transform: translate(0, 0); }
+    32% { transform: translate(var(--walk-x), var(--walk-y)); }
+    66% { transform: translate(calc(-.5 * var(--walk-x)), calc(.65 * var(--walk-y))); }
+  }
+}
+#teacher-details {
+  width: min(calc(100% - 2rem), 23rem);
+  max-height: 80vh;
+  padding: 1rem 1.25rem 1.25rem;
+  border: 1px solid #b7d1bc;
+  border-radius: 1rem;
+  background: #fffdf7;
+  color: #173d35;
+}
+#teacher-details::backdrop { background: #173d3580; }
+#teacher-details form { display: flex; justify-content: end; }
+#teacher-details form button { width: auto; min-height: 2.75rem; padding-inline: .8rem; color: inherit; }
+#teacher-detail-avatar, #my-avatar-preview { width: 5rem; height: auto; }
+#teacher-detail-name { margin-top: 0; }
+#teacher-detail-fields { display: grid; grid-template-columns: auto 1fr; gap: .5rem .85rem; }
+#teacher-detail-fields dd { margin: 0; overflow-wrap: anywhere; }
+#teacher-detail-fields dt { font-weight: 700; }
+.avatar-editor { display: grid; gap: .5rem; min-width: 0; border: 1px solid #d3ddd1; border-radius: .75rem; }
+#my-avatar-preview { justify-self: center; background: #e2efcf; border-radius: .7rem; }

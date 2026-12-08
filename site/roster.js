@@ -1,3 +1,4 @@
+import { createTeacherMeadow } from "./avatars.js?v=local";
 import { watchWorkspace } from "./workspace.js?v=local";
 import { watchManitto } from "./manitto.js?v=local";
 
@@ -6,6 +7,7 @@ const status = document.querySelector("#roster-status");
 const admin = document.querySelector("#roster-admin");
 const rosterTitle = document.querySelector("#roster-title");
 const list = document.querySelector("#teacher-list");
+const renderMeadow = createTeacherMeadow();
 const form = document.querySelector("#teacher-form");
 const cancel = document.querySelector("#cancel-edit");
 const importFile = document.querySelector("#roster-import");
@@ -98,6 +100,9 @@ export function watchTeacherRoster(app, user) {
   function renderTeachers(removeTeacher) {
     list.replaceChildren();
     emptyRoster.hidden = teachers.length > 0;
+    list.hidden = !adminView;
+    renderMeadow(teachers, !adminView);
+    if (!adminView) return;
     for (const teacher of teachers) {
       const row = document.createElement("li");
       const name = document.createElement("strong");
@@ -129,6 +134,7 @@ export function watchTeacherRoster(app, user) {
     stopTeachers?.();
     stopTeachers = undefined;
     teachers = [];
+    renderMeadow([], false);
     manitto?.setRoster(teachers);
     workspace?.setRoster(teachers);
     list.replaceChildren();

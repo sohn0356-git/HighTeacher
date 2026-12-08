@@ -1,3 +1,4 @@
+import { avatarStyle, drawAvatar } from "./avatars.js?v=local";
 import { weekOf } from "./manitto.js?v=local";
 import { watchNotices } from "./notices.js?v=local";
 import { renderHomeBulletin, seoulToday, watchBulletin } from "./bulletin.js?v=local";
@@ -13,6 +14,8 @@ export function watchWorkspace(db, user, sdk, signal) {
   const { collection, doc, onSnapshot, addDoc, setDoc, updateDoc, runTransaction, serverTimestamp } = sdk;
   const personal = byId("personal");
   const profile = byId("profile-form");
+  const avatarPreview = byId("my-avatar-preview");
+  const avatarKeys = ["skin", "hair", "outfit"];
   const personalStatus = byId("personal-status");
   const eventForm = byId("event-form");
   const taskForm = byId("task-form");
@@ -100,6 +103,11 @@ export function watchWorkspace(db, user, sdk, signal) {
     if (teacherId && !myTasks.children.length) myTasks.append(element("li", "배정된 할 일이 없습니다."));
   }
 
+  function readAvatar() {
+    return Object.fromEntries(avatarKeys.map((key) =>
+      [key, Number(profile.elements.namedItem("avatar_" + key).value)]));
+  }
+
   function renderRoster() {
     const select = taskForm.elements.namedItem("assignees");
     const selected = new Set(Array.from(select.selectedOptions, (option) => option.value));
@@ -113,6 +121,11 @@ export function watchWorkspace(db, user, sdk, signal) {
     profile.hidden = !approved || !self;
     if (!profileDirty) {
       for (const key of ["name", "birth_date", "phone"]) profile.elements.namedItem(key).value = self?.[key] ?? "";
+      if (self) {
+        const appearance = avatarStyle(self.id, self.avatar);
+        for (const key of avatarKeys) profile.elements.namedItem("avatar_" + key).value = appearance[key];
+        drawAvatar(avatarPreview, appearance);
+      }
     }
     byId("my-role").textContent = self
       ? [self.role === "admin" ? "관리자" : "교사", self.assigned_class].filter(Boolean).join(" · ")
@@ -232,7 +245,10 @@ export function watchWorkspace(db, user, sdk, signal) {
     eventForm.elements.namedItem("date").value = selectedDate;
     renderCalendar();
   }, { signal });
-  profile.addEventListener("input", () => { profileDirty = true; }, { signal });
+  profile.addEventListener("input", () => {
+    profileDirty = true;
+    drawAvatar(avatarPreview, readAvatar());
+  }, { signal });
   profile.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!approved || !teacherId) return;
@@ -240,10 +256,10 @@ export function watchWorkspace(db, user, sdk, signal) {
     if (!name.trim()) return;
     try {
       await updateDoc(doc(db, "teachers", teacherId), {
-        name: name.trim(), phone: phone.trim() || null, birth_date: birth_date || null
+        name: name.trim(), phone: phone.trim() || null, birth_date: birth_date || null, avatar: readAvatar()
       });
       profileDirty = false;
-      showStatus(personalStatus, "내 정보를 저장했습니다.");
+      showStatus(personalStatus, "내 정보와 캐릭터를 저장했습니다.");
     } catch { showStatus(personalStatus, "내 정보를 저장하지 못했습니다."); }
   }, { signal });
   for (const [form, path] of [[eventForm, "calendarEvents"], [taskForm, "teacherTasks"]]) {
@@ -305,6 +321,7 @@ export function watchWorkspace(db, user, sdk, signal) {
       month.disabled = true;
       month.value = seoulToday().slice(0, 7);
       for (const form of [profile, eventForm, taskForm]) form.reset();
+      avatarPreview.width = avatarPreview.width;
       for (const node of [grid, daily, taskList, myCues, myTasks, signupList, signupStatus, calendarStatus,
         personalStatus, byId("my-role")]) node.replaceChildren();
       byId("calendar").replaceChildren();

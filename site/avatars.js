@@ -1,0 +1,140 @@
+const options = {
+  skin: ["#f4c99f", "#d99469", "#9d6549"],
+  hair: ["#382d35", "#784834", "#c58a49", "#77647f"],
+  outfit: ["#477e75", "#e5a544", "#7666ae", "#d16f7b", "#427eb0", "#b44f46"]
+};
+
+export function avatarStyle(id, saved = {}) {
+  let seed = 0;
+  for (const char of id) seed = (Math.imul(seed, 31) + char.codePointAt(0)) >>> 0;
+  return Object.fromEntries(Object.entries(options).map(([key, colors], index) => {
+    const value = saved?.[key];
+    return [key, Number.isInteger(value) && value >= 0 && value < colors.length
+      ? value : (seed >>> (index * 7)) % colors.length];
+  }));
+}
+
+export function drawAvatar(canvas, style) {
+  canvas.width = 48;
+  canvas.height = 56;
+  const context = canvas.getContext("2d");
+  if (!context) return;
+  const color = (hex, factor) => "#" + hex.slice(1).match(/../g)
+    .map((part) => Math.min(255, Math.round(parseInt(part, 16) * factor)).toString(16).padStart(2, "0")).join("");
+  const point = ([x, y, z]) => [24 + (x-y)*2, 41 + x + y - z*2];
+  function face(vertices, paint) {
+    context.fillStyle = paint;
+    context.beginPath();
+    vertices.map(point).forEach(([x,y], i) => i ? context.lineTo(x,y) : context.moveTo(x,y));
+    context.closePath();
+    context.fill();
+  }
+  function box(x, y, z, w, d, h, shade) {
+    const X = x+w, Y = y+d, Z = z+h;
+    face([[x,Y,z],[X,Y,z],[X,Y,Z],[x,Y,Z]], shade);
+    face([[X,y,z],[X,Y,z],[X,Y,Z],[X,y,Z]], color(shade,.73));
+    face([[x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z]], color(shade,1.16));
+  }
+  const skin = options.skin[style.skin];
+  const hair = options.hair[style.hair];
+  const shirt = options.outfit[style.outfit];
+  face([[-5,-2,0],[3,-2,0],[3,7,0],[-5,7,0]], "#386c4660");
+  for (const x of [-3, 0]) {
+    box(x, 0, 0, 2.5, 3.5, 1.5, "#26353f");
+    box(x, 0, 1.5, 2.5, 3, 3, "#45566a");
+  }
+  box(-4.7, -.4, 5, 2, 2.5, 4, shirt);
+  box(-4.7, -.4, 3.8, 2, 2.4, 1.4, skin);
+  box(-3, -.8, 4, 5.6, 4, 6.5, shirt);
+  box(2.5, -.4, 5, 2, 2.5, 4, shirt);
+  box(2.5, -.4, 3.8, 2, 2.4, 1.4, skin);
+  box(-3.6, -1.8, 10, 7, 6, 6, skin);
+  box(-4, -2.1, 15, 7.8, 6.5, 2.5, hair);
+  box(2.7, -1.9, 11.5, 1.1, 3.4, 3.5, hair);
+  box(-3.9, 3.6, 13.5, 1.5, 1, 1.7, hair);
+  for (const x of [-2, .8]) {
+    face([[x,4.24,12.7],[x+.65,4.24,12.7],[x+.65,4.24,13.55],[x,4.24,13.55]], "#2f2530");
+  }
+  face([[-.8,4.24,11.5],[.35,4.24,11.5],[.35,4.24,11.9],[-.8,4.24,11.9]], "#9d5859");
+}
+
+export function createTeacherMeadow() {
+  const meadow = document.getElementById("teacher-meadow");
+  const dialog = document.getElementById("teacher-details");
+  const name = document.getElementById("teacher-detail-name");
+  const info = document.getElementById("teacher-detail-fields");
+  const picture = document.getElementById("teacher-detail-avatar");
+  let selected;
+  let sourceButton;
+  let actors = new Map();
+
+  function showTeacher(teacher) {
+    name.textContent = teacher.name;
+    drawAvatar(picture, avatarStyle(teacher.id, teacher.avatar));
+    const fields = [
+      ["역할", teacher.role === "admin" ? "관리자" : "교사"],
+      ["담당반", teacher.assigned_class], ["생년월일", teacher.birth_date], ["전화번호", teacher.phone]
+    ];
+    info.replaceChildren();
+    for (const [label, value] of fields) {
+      const term = document.createElement("dt");
+      const description = document.createElement("dd");
+      term.textContent = label;
+      description.textContent = value || "미등록";
+      info.append(term, description);
+    }
+  }
+
+  dialog.addEventListener("close", () => {
+    selected = undefined;
+    name.textContent = "";
+    info.replaceChildren();
+    picture.width = picture.width;
+    if (sourceButton?.isConnected) sourceButton.focus();
+    sourceButton = undefined;
+  });
+
+  return (teachers, visible) => {
+    meadow.hidden = !visible || teachers.length === 0;
+    const records = new Map(teachers.map((teacher) => [teacher.id, teacher]));
+    if (dialog.open) {
+      if (visible && records.has(selected)) showTeacher(records.get(selected));
+      else dialog.close();
+    }
+    for (const [id, actor] of actors) {
+      if (records.has(id) && visible) continue;
+      actor.button.remove();
+      actors.delete(id);
+    }
+    if (!visible) return;
+    for (const teacher of teachers) {
+      let actor = actors.get(teacher.id);
+      if (!actor) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "meadow-avatar";
+        button.style.setProperty("--walk-x", (Math.random()*22 - 11).toFixed(2) + "px");
+        button.style.setProperty("--walk-y", (Math.random()*18 - 9).toFixed(2) + "px");
+        button.style.setProperty("--walk-time", (4 + Math.random()*5).toFixed(2) + "s");
+        button.style.animationDelay = (-Math.random()*7).toFixed(2) + "s";
+        const canvas = document.createElement("canvas");
+        canvas.setAttribute("aria-hidden", "true");
+        const label = document.createElement("span");
+        button.append(canvas, label);
+        actor = { button, canvas, label, teacher };
+        button.addEventListener("click", () => {
+          selected = actor.teacher.id;
+          sourceButton = button;
+          showTeacher(actor.teacher);
+          if (!dialog.open) dialog.showModal();
+        });
+        actors.set(teacher.id, actor);
+        meadow.append(button);
+      }
+      actor.teacher = teacher;
+      actor.label.textContent = teacher.name;
+      actor.button.setAttribute("aria-label", teacher.name + " 선생님 정보");
+      drawAvatar(actor.canvas, avatarStyle(teacher.id, teacher.avatar));
+    }
+  };
+}
