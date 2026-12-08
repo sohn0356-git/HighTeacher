@@ -103,7 +103,10 @@ export function watchBulletin(db, user, sdk, signal) {
     const row = document.createElement("tr");
     columns.forEach((label, i) => {
       const cell = row.insertCell();
-      const input = document.createElement("input");
+      cell.dataset.label = label;
+      const input = document.createElement(i === 3 || i === 5 ? "textarea" : "input");
+      if (input.tagName === "TEXTAREA") input.rows = 2;
+      input.dataset.cueCell = "";
       input.setAttribute("aria-label", label);
       input.maxLength = [40, 20, 100, 240, 100, 160][i];
       input.value = values[i] ?? "";
@@ -125,6 +128,7 @@ export function watchBulletin(db, user, sdk, signal) {
     remove.addEventListener("click", () => { row.remove(); markDirty(true); });
     row.insertCell().append(remove);
     rows.append(row);
+    return row;
   }
 
   function loadWeek() {
@@ -157,7 +161,7 @@ export function watchBulletin(db, user, sdk, signal) {
     const data = Object.fromEntries(["title", "place", "announcements", "notes"].map((key) =>
       [key, inputs(key).value.trim()]));
     data.rows = Array.from(rows.querySelectorAll("tr"), (row) => ({
-      cells: Array.from(row.querySelectorAll("input"), (input) => input.value.trim()),
+      cells: Array.from(row.querySelectorAll("[data-cue-cell]"), (input) => input.value.trim()),
       teacherId: row.querySelector("select").value
     })).filter(({ cells, teacherId }) => teacherId || cells.some(Boolean));
     return data;
@@ -172,7 +176,12 @@ export function watchBulletin(db, user, sdk, signal) {
     loadWeek();
   }, { signal });
   form.addEventListener("input", () => { markDirty(true); }, { signal });
-  byId("bulletin-add").addEventListener("click", () => { addRow(); markDirty(true); }, { signal });
+  byId("bulletin-add").addEventListener("click", () => {
+    const row = addRow();
+    if (!row) return;
+    markDirty(true);
+    row.querySelector("[data-cue-cell]").focus();
+  }, { signal });
   byId("bulletin-export").addEventListener("click", () => exportPng(readForm(), dateKey), { signal });
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -258,8 +267,11 @@ export function renderHomeBulletin(data, sunday, message) {
     const body = table.createTBody();
     for (const item of data.rows) {
       const row = body.insertRow();
-      columns.forEach((_label, i) => appendText(row, "td",
-        typeof item?.["c" + i] === "string" ? item["c" + i] : ""));
+      columns.forEach((label, i) => {
+        const cell = row.insertCell();
+        cell.dataset.label = label;
+        cell.textContent = typeof item?.["c" + i] === "string" ? item["c" + i] : "";
+      });
     }
     scroll.append(table);
     content.append(scroll);
