@@ -1,5 +1,6 @@
 import { weekOf } from "./manitto.js?v=local";
-import { seoulToday, watchBulletin } from "./bulletin.js?v=local";
+import { watchNotices } from "./notices.js?v=local";
+import { renderHomeBulletin, seoulToday, watchBulletin } from "./bulletin.js?v=local";
 
 const byId = (id) => document.getElementById(id);
 function element(tag, content) {
@@ -22,6 +23,7 @@ export function watchWorkspace(db, user, sdk, signal) {
   const signupStatus = byId("signup-status");
   const calendarStatus = byId("calendar-status");
   const bulletin = watchBulletin(db, user, sdk, signal);
+  const notices = watchNotices(db, user.uid, sdk, signal);
   const month = element("input");
   month.type = "month";
   month.className = "calendar-month";
@@ -193,23 +195,30 @@ export function watchWorkspace(db, user, sdk, signal) {
       eventForm.hidden = taskForm.hidden = !approved;
       month.disabled = !approved;
       bulletin.setEnabled(approved);
+      notices.setAccess(approved);
       if (approved) {
         eventForm.elements.namedItem("date").value = selectedDate;
         taskForm.elements.namedItem("date").value = selectedDate;
+        const sunday = weekOf(seoulToday()).sunday;
         listeners = [
           readCollection("calendarEvents", (items) => { days = items; renderCalendar(); }, calendarStatus),
           readCollection("teacherTasks", (items) => { tasks = items; renderTasks(); }, calendarStatus),
-          onSnapshot(doc(db, "bulletins", weekOf(seoulToday()).sunday), { includeMetadataChanges: true }, (snapshot) => {
+          onSnapshot(doc(db, "bulletins", sunday), { includeMetadataChanges: true }, (snapshot) => {
             if (signal.aborted || !approved || snapshot.metadata.fromCache) return;
-            cues = snapshot.data()?.rows ?? [];
+            const bulletinData = snapshot.data();
+            cues = bulletinData?.rows ?? [];
+            renderHomeBulletin(bulletinData, sunday, "이번 주 주보가 아직 등록되지 않았습니다.");
             renderRoster();
-          }, () => {})
+          }, () => {
+            if (!signal.aborted && approved) renderHomeBulletin(null, sunday, "이번 주 주보를 불러오지 못했습니다.");
+          })
         ];
       } else {
         listeners.splice(0).forEach((stop) => stop());
         days = [];
         tasks = [];
         cues = [];
+        renderHomeBulletin(null, null, "교사 계정으로 로그인하면 주보를 볼 수 있습니다.");
       }
     }
     if (!approved) bulletinStatus.textContent = "승인된 교사 계정으로 주보를 열 수 있습니다.";
@@ -276,6 +285,7 @@ export function watchWorkspace(db, user, sdk, signal) {
     setRoster(value) { teachers = value; bulletin.setRoster(value); renderRoster(); },
     setAdmin(value) {
       admin = value;
+      notices.setAdmin(value);
       stopRequests?.();
       stopRequests = undefined;
       requests = [];
@@ -287,6 +297,8 @@ export function watchWorkspace(db, user, sdk, signal) {
     },
     stop() {
       bulletin.setEnabled(false);
+      notices.stop();
+      renderHomeBulletin(null, null, "교사 계정으로 로그인하면 주보를 볼 수 있습니다.");
       listeners.forEach((stop) => stop());
       stopRequests?.();
       personal.hidden = profile.hidden = eventForm.hidden = taskForm.hidden = true;

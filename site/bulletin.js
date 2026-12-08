@@ -233,3 +233,40 @@ export function watchBulletin(db, user, sdk, signal) {
     }
   };
 }
+
+export function renderHomeBulletin(data, sunday, message) {
+  const content = byId("home-bulletin-content");
+  content.replaceChildren();
+  byId("home-bulletin-status").textContent = data ? "" : message;
+  if (!data) return;
+
+  function appendText(parent, tag, value) {
+    const node = document.createElement(tag);
+    node.textContent = value;
+    parent.append(node);
+  }
+
+  appendText(content, "h3", data.title);
+  appendText(content, "p", [sunday, data.place].filter(Boolean).join(" · "));
+  if (Array.isArray(data.rows) && data.rows.length) {
+    const scroll = document.createElement("div");
+    scroll.className = "bulletin-table";
+    const table = document.createElement("table");
+    table.createCaption().textContent = "예배 큐시트";
+    const heading = table.createTHead().insertRow();
+    for (const label of columns) appendText(heading, "th", label);
+    const body = table.createTBody();
+    for (const item of data.rows) {
+      const row = body.insertRow();
+      columns.forEach((_label, i) => appendText(row, "td",
+        typeof item?.["c" + i] === "string" ? item["c" + i] : ""));
+    }
+    scroll.append(table);
+    content.append(scroll);
+  }
+  for (const [title, value] of [["광고", data.announcements], ["특이사항", data.notes]]) {
+    if (!value) continue;
+    appendText(content, "h4", title);
+    appendText(content, "p", value);
+  }
+}

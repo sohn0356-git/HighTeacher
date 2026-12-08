@@ -241,3 +241,21 @@ body:has(#teacher-home:not([hidden])) {
 .calendar-grid button[aria-pressed="true"] { background: #173d35; color: white; }
 #signup-list li { margin-block: .75rem; overflow-wrap: anywhere; }
 :is(#bulletin-status,#calendar-status,#signup-status,#personal-status):empty { display:none; }
+
+.home-feature { margin-top: 1rem; padding: .85rem; border: 1px solid #d3ddd1; border-radius: 1rem; background: #f7faf4; }
+.home-feature h2, .home-feature h3 { margin: 0; }
+.home-feature h2 { font-size: 1.1rem; }
+.home-feature h3 { font-size: 1rem; }
+.home-feature-heading { display: flex; gap: .6rem; align-items: center; justify-content: space-between; }
+.home-feature-heading button { min-height: 2.4rem; width: auto; padding-inline: .65rem; color: #173d35; background: #e7efe7; }
+#home-bulletin-content { margin-top: .5rem; }
+#home-bulletin-content:empty, #home-bulletin-status:empty, #notice-status:empty, #notice-form-status:empty { display: none; }
+#home-bulletin-content p, .notice-card p { white-space: pre-wrap; overflow-wrap: anywhere; }
+#home-bulletin-content .bulletin-table table { min-width: 34rem; font-size: .8rem; }
+.notice-card { margin-top: .65rem; padding: .75rem; border: 1px solid #dce5d9; border-radius: .8rem; background: white; }
+.notice-card p { margin-block: .4rem; }
+.notice-reactions, .reaction-counts { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.reaction-toggle, .reaction-palette button { min-height: 2.75rem; width: 2.75rem; color: #173d35; background: #edf3ed; font-size: 1.2rem; }
+.reaction-palette:not([hidden]) { display: flex; flex-wrap: wrap; gap: .2rem; padding: .3rem; border: 1px solid #dce5d9; border-radius: 1.3rem; background: #fffdf7; }
+.reaction-palette button[aria-pressed="true"] { outline: 2px solid #286851; outline-offset: -2px; }
+.reaction-counts span { padding: .2rem .4rem; border-radius: .75rem; background: #f2f5f0; font-size: .8rem; }

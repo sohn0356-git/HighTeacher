@@ -42,6 +42,19 @@
       <section id="panel-home" class="tab-panel" role="tabpanel" aria-labelledby="tab-home" tabindex="0">
         <p id="home-date"></p>
         <h1 id="home-title" tabindex="-1">교사 홈</h1>
+        <section id="home-bulletin" class="home-feature" aria-labelledby="home-bulletin-title">
+          <div class="home-feature-heading">
+            <h2 id="home-bulletin-title">이번 주 주보</h2>
+            <button type="button" data-open-tab="bulletin">주보 탭</button>
+          </div>
+          <p id="home-bulletin-status">교사 계정으로 로그인하면 주보를 볼 수 있습니다.</p>
+          <div id="home-bulletin-content"></div>
+        </section>
+        <section id="home-notices" class="home-feature" aria-labelledby="notice-title">
+          <h2 id="notice-title">공지사항</h2>
+          <p id="notice-status" role="status">교사 계정으로 로그인하면 공지사항을 볼 수 있습니다.</p>
+          <div id="notice-list"></div>
+        </section>
         <div class="home-shortcuts">
           <button type="button" data-open-tab="schedule">일정 보기 <span aria-hidden="true">→</span></button>
           <button type="button" data-open-tab="teachers">교사 명단 <span aria-hidden="true">→</span></button>
@@ -130,6 +143,15 @@
         <h2 id="signup-title">Google 계정 연결</h2>
         <ul id="signup-list"></ul>
         <p id="signup-status" role="status"></p>
+      </section>
+      <section class="home-feature" aria-labelledby="notice-form-title">
+        <h2 id="notice-form-title">공지사항 작성</h2>
+        <form id="notice-form" class="workspace-form">
+          <label>제목 <input name="title" maxlength="120" required></label>
+          <label>내용 <textarea name="body" maxlength="3000" rows="4" required></textarea></label>
+          <button type="submit">공지 올리기</button>
+        </form>
+        <p id="notice-form-status" role="status"></p>
       </section>
       <div id="admin-roster"></div>
       <section id="manitto" aria-labelledby="manitto-title">
