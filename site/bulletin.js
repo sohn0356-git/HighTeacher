@@ -333,7 +333,7 @@ export function renderHomeBulletin(data, sunday, message) {
     const dialog=document.createElement("dialog"); dialog.className="bulletin-zoom";
     const close=document.createElement("button"); close.type="button"; close.className="bulletin-zoom-close"; close.textContent="×"; close.setAttribute("aria-label","닫기");
     const scroll=document.createElement("div"); scroll.className="bulletin-zoom-scroll";
-    const image=document.createElement("img"); image.src=preview.toDataURL("image/png"); image.alt="주보 확대 이미지"; image.draggable=false;
+    const image=document.createElement("img"); image.src=preview.toDataURL("image/png"); image.alt="주보 확대 이미지"; image.draggable=false; dialog.style.setProperty("--bulletin-ratio",String(preview.width/preview.height));
     let scale=1,x=0,y=0,previous=null; const pointers=new Map();
     const render=()=>{const w=scroll.clientWidth,h=scroll.clientHeight,iw=image.offsetWidth,ih=image.offsetHeight; const mx=Math.max(0,(iw*scale-w)/2),my=Math.max(0,(ih*scale-h)/2); x=Math.max(-mx,Math.min(mx,x));y=Math.max(-my,Math.min(my,y));image.style.transform="translate("+x+"px,"+y+"px) scale("+scale+")";};
     const metrics=()=>{const p=[...pointers.values()];return p.length>=2?{x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2,d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}:p[0]?{...p[0],d:0}:null;};
