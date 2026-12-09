@@ -42,9 +42,10 @@ export function drawAvatar(canvas, style, angle) {
   const point = v => {const [x,y,z]=rotate(v);return [24+(x-y)*2,41+x+y-z*2];};
   const depth=v=>{const [x,y,z]=rotate(v);return x+y+z*.9;};
   function face(vertices,paint,normal=null){
+    const decal=normal===null && vertices.every(v=>v[1]===vertices[0][1]) && vertices[0][1]>=4.24;
     if(!normal){const horizontal=vertices.every(v=>v[2]===vertices[0][2]);normal=horizontal?[0,0,1]:[0,1,0];}
     const n=rotate(normal);if(n[0]+n[1]+n[2]<=.00001)return;
-    faces.push({vertices,paint,depth:vertices.reduce((sum,v)=>sum+depth(v),0)/vertices.length});
+    faces.push({vertices,paint,depth:vertices.reduce((sum,v)=>sum+depth(v),0)/vertices.length+(decal?12:0)});
   }
   function box(x,y,z,w,d,h,shade){
     const X=x+w,Y=y+d,Z=z+h;
@@ -96,7 +97,7 @@ export function drawAvatar(canvas, style, angle) {
   if (style.clothing === 3) face([[-.2,3.25,10],[.2,3.25,10],[.2,3.25,4.5],[-.2,3.25,4.5]],"#ffffff");
   if (style.gender === 1) for(const x of [-2.4,1.5]) face([[x,4.25,12],[x+.7,4.25,12],[x+.7,4.25,12.3],[x,4.25,12.3]],"#d98b86");
   for (const x of [-2, .8]) {
-    face([[x,4.24,12.7],[x+.65,4.24,12.7],[x+.65,4.24,13.55],[x,4.24,13.55]], "#2f2530");
+    face([[x,4.24,12.55],[x+.85,4.24,12.55],[x+.85,4.24,13.65],[x,4.24,13.65]], "#2f2530");
   }
   if (style.glasses) {
     const frame = style.glasses === 1 ? "#282632" : "#ba744e";
