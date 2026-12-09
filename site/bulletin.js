@@ -326,16 +326,18 @@ export function renderHomeBulletin(data, sunday, message) {
   zoomButton.type="button"; zoomButton.className="bulletin-zoom-trigger"; zoomButton.setAttribute("aria-label","주보 확대 보기"); zoomButton.append(preview);
   zoomButton.addEventListener("click",()=>{
     const dialog=document.createElement("dialog"); dialog.className="bulletin-zoom";
-    const toolbar=document.createElement("div"); toolbar.className="bulletin-zoom-toolbar";
-    const close=document.createElement("button"); close.type="button"; close.textContent="닫기 ×";
-    const zoom=document.createElement("button"); zoom.type="button"; zoom.textContent="확대 +";
-    const shrink=document.createElement("button"); shrink.type="button"; shrink.textContent="축소 −";
+    const close=document.createElement("button"); close.type="button"; close.className="bulletin-zoom-close"; close.textContent="×"; close.setAttribute("aria-label","닫기");
     const scroll=document.createElement("div"); scroll.className="bulletin-zoom-scroll";
-    const image=document.createElement("img"); image.src=preview.toDataURL("image/png"); image.alt="주보 확대 이미지";
-    let scale=1; const resize=()=>{image.style.width=(scale*100)+"%";};
-    zoom.onclick=()=>{scale=Math.min(4,scale+.5);resize();}; shrink.onclick=()=>{scale=Math.max(1,scale-.5);resize();};
-    close.onclick=()=>dialog.close(); dialog.addEventListener("close",()=>{dialog.remove();zoomButton.focus();});
-    toolbar.append(shrink,zoom,close); scroll.append(image); dialog.append(toolbar,scroll); document.body.append(dialog); resize(); dialog.showModal();
+    const image=document.createElement("img"); image.src=preview.toDataURL("image/png"); image.alt="주보 확대 이미지"; image.draggable=false;
+    let scale=1,x=0,y=0,previous=null; const pointers=new Map();
+    const render=()=>{const w=scroll.clientWidth,h=scroll.clientHeight,iw=image.offsetWidth,ih=image.offsetHeight; const mx=Math.max(0,(iw*scale-w)/2),my=Math.max(0,(ih*scale-h)/2); x=Math.max(-mx,Math.min(mx,x));y=Math.max(-my,Math.min(my,y));image.style.transform="translate("+x+"px,"+y+"px) scale("+scale+")";};
+    const metrics=()=>{const p=[...pointers.values()];return p.length>=2?{x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2,d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}:p[0]?{...p[0],d:0}:null;};
+    scroll.addEventListener("pointerdown",e=>{scroll.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});previous=metrics();});
+    scroll.addEventListener("pointermove",e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});const next=metrics();if(previous&&next){if(next.d&&previous.d){const old=scale;scale=Math.max(1,Math.min(5,scale*next.d/previous.d));const r=scroll.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;x=next.x-cx-(previous.x-cx-x)*scale/old;y=next.y-cy-(previous.y-cy-y)*scale/old;}else{x+=next.x-previous.x;y+=next.y-previous.y;}render();}previous=next;});
+    const release=e=>{pointers.delete(e.pointerId);previous=metrics();};scroll.addEventListener("pointerup",release);scroll.addEventListener("pointercancel",release);scroll.addEventListener("lostpointercapture",release);
+    scroll.addEventListener("dblclick",()=>{scale=scale>1?1:2.5;x=y=0;render();});
+    close.onclick=()=>dialog.close(); dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});dialog.addEventListener("close",()=>{dialog.remove();zoomButton.focus();});
+    scroll.append(image); dialog.append(scroll,close); document.body.append(dialog); dialog.showModal();
   });
   content.append(zoomButton);
 
