@@ -149,6 +149,7 @@ async function watchForUpdates() {
   let applying = false;
   let reloadAvailable = false;
   let retryRequired = false;
+  let dismissed=false;
   let applyTimer;
   let hadController = Boolean(workers.controller);
 
@@ -160,9 +161,10 @@ async function watchForUpdates() {
 
     const safe = !main.hidden && adminPage.hidden && !login.hasAttribute("aria-busy")
       && !bulletinForm.hasAttribute("data-unsaved");
-    banner.hidden = false;
-    button.hidden = !retryRequired || !safe;
-    if (!safe || (retryRequired && !force)) return;
+    banner.hidden = dismissed || !safe || Boolean(document.querySelector("dialog[open]"));
+    button.hidden = false;
+    if (!force || !safe || document.querySelector("dialog[open]")) return;
+    banner.hidden=true;
 
     applying = true;
     button.hidden = true;
@@ -179,7 +181,7 @@ async function watchForUpdates() {
       retryRequired = true;
       main.inert = false;
       loading.hidden = true;
-      button.textContent = "다시 시도";
+      dismissed=false;button.textContent = "다시 시도";
       applyUpdate();
     }, 12000);
     waiting.postMessage("SKIP_WAITING");
@@ -201,10 +203,11 @@ async function watchForUpdates() {
   function watchInstall() {
     registration.installing?.addEventListener("statechange", () => applyUpdate());
   }
-  registration.addEventListener("updatefound", watchInstall);
+  registration.addEventListener("updatefound", ()=>{dismissed=false;watchInstall();});
   watchInstall();
 
   button.addEventListener("click", () => applyUpdate(true));
+  document.querySelector("#dismiss-update").addEventListener("click",()=>{dismissed=true;banner.hidden=true;});
   const screenChanges = new MutationObserver(() => applyUpdate());
   screenChanges.observe(main, { attributeFilter: ["hidden"] });
   screenChanges.observe(adminPage, { attributeFilter: ["hidden"] });

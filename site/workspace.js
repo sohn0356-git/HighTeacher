@@ -416,6 +416,8 @@ function createMentionPicker(signal) {
   const tray = byId("task-mention-chips");
   const popup = byId("task-mention-options");
   const selected = new Set();
+  const allButton=byId("task-select-all");
+  allButton.addEventListener("click",()=>{const all=teachers.length>0&&teachers.every(t=>selected.has(t.id));selected.clear();if(!all)teachers.forEach(t=>selected.add(t.id));close();renderChips();},{signal});
   let teachers = [];
   let matches = [];
   let active = -1;
@@ -441,6 +443,8 @@ function createMentionPicker(signal) {
 
   function renderChips() {
     tray.replaceChildren();
+    const all=teachers.length>0&&teachers.every(t=>selected.has(t.id));allButton.textContent=all?"전체 해제":"전체 선택";allButton.disabled=!teachers.length;
+    if(all){const chip=element("button","전체 교사 ("+teachers.length+"명) ×");chip.type="button";chip.addEventListener("click",()=>{selected.clear();renderChips();});tray.append(chip);return;}
     for (const teacher of teachers) {
       if (!selected.has(teacher.id)) continue;
       const button = element("button", "@" + teacher.name + " ×");
