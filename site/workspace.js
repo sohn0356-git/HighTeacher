@@ -116,7 +116,7 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
       grid.append(button);
     }
     if(selectedDate && selectedDate.startsWith(month.value)){const heading=element("li",selectedDate+" 일정");heading.className="calendar-day-heading";daily.append(heading);if(!visibleTasks.some(t=>t.date===selectedDate)&&!days.some(t=>t.date===selectedDate))daily.append(element("li","등록된 일정이 없어요."));}
-    const dayLine=taskLine();for (const t of visibleTasks.filter(t=>t.date===selectedDate))daily.append(dayLine(t));
+    const dayLine=taskLine();for (const t of visibleTasks.filter(t=>t.date===selectedDate).sort((a,b)=>(a.time||"").localeCompare(b.time||"")))daily.append(dayLine(t));
     for (const item of days.filter((event) => event.date === selectedDate)) {
       const row=element("li");row.className="calendar-event-card";row.append(element("strong",item.title),element("small",[item.time,item.place].filter(Boolean).join(" · ")));daily.append(row);
     }
@@ -138,13 +138,13 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
         }catch{picker.value=current;showStatus(calendarStatus,"상태를 저장하지 못했어요.");byId("profile-do-status").textContent="상태를 저장하지 못했어요.";}finally{picker.disabled=false;}});
         head.append(picker);
       }else{const badge=element("span",taskStates[current]);badge.className="task-state";badge.dataset.state=current;head.append(badge);}
-      item.append(head,element("small",task.date+" · "+task.assignees.map(id=>names.get(id)||"교사").join(" · ")));if(task.detail)item.append(element("p",task.detail));return item;
+      item.append(head,element("small",[task.date,task.time,...task.assignees.map(id=>names.get(id)||"교사")].filter(Boolean).join(" · ")));if(task.detail)item.append(element("p",task.detail));return item;
     };
   }
 
   function renderTasks() {
     renderCalendar();
-    const today=seoulToday();const end=new Date(today+"T00:00:00Z");end.setUTCDate(end.getUTCDate()+90);const horizon=end.toISOString().slice(0,10);const sorted=[...occurrences(today,horizon),...tasks.filter(t=>(!t.repeat||t.repeat==="none")&&t.date>horizon)].sort((a,b)=>a.date.localeCompare(b.date));
+    const today=seoulToday();const end=new Date(today+"T00:00:00Z");end.setUTCDate(end.getUTCDate()+90);const horizon=end.toISOString().slice(0,10);const sorted=[...occurrences(today,horizon),...tasks.filter(t=>(!t.repeat||t.repeat==="none")&&t.date>horizon)].sort((a,b)=>(a.date+(a.time||"")).localeCompare(b.date+(b.time||"")));
     const line=taskLine();
     taskList.replaceChildren();let previous="";
     for(const task of sorted){if(task.date!==previous){const date=element("li",new Intl.DateTimeFormat("ko-KR",{month:"long",day:"numeric",weekday:"short",timeZone:"UTC"}).format(new Date(task.date+"T00:00:00Z")));date.className="task-date";taskList.append(date);previous=task.date;}taskList.append(line(task));}
@@ -363,6 +363,7 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
       if (path === "calendarEvents") { fields.place = data.get("place").trim(); fields.time = data.get("time") || ""; }
       else {
         fields.detail = data.get("detail").trim();
+        if(data.get("time"))fields.time=data.get("time");
         fields.repeat=data.get("repeat")||"none";
         fields.assignees = mentions.selectedIds();
         if (!fields.assignees.length) {
