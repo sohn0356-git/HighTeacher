@@ -162,9 +162,6 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
         drawAvatar(avatarPreview, appearance);
       }
     }
-    byId("my-role").textContent = self
-      ? [self.role === "admin" ? "관리자" : "교사", self.assigned_grade, null].filter(Boolean).join(" · ")
-      : "";
     renderTasks();
     myCues.replaceChildren(...cues.filter((row) => teacherId && row?.teacherId === teacherId)
       .map((row) => element("li", ["이번 주 주보", row.c0, row.c2, row.c3].filter(Boolean).join(" · "))));
@@ -407,7 +404,7 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
       for (const form of [profile, eventForm, taskForm]) form.reset();
       avatarPreview.width = avatarPreview.width;
       for (const node of [grid, daily, taskList, myCues, myTasks, profileDo, signupList, signupStatus, calendarStatus,
-        personalStatus, byId("my-role")]) node.replaceChildren();
+        personalStatus]) node.replaceChildren();
       byId("calendar").replaceChildren();
     }
   };
