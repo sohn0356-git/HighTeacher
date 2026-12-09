@@ -177,78 +177,8 @@ service cloud.firestore {
         && shortText(request.resource.data.title,120) && request.resource.data.title.size()>0
         && request.resource.data.options is list && request.resource.data.options.size()==2
         && request.resource.data.options[0] is string && request.resource.data.options[1] is string
-        && request.resource.data.options[0].matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}
-      allow read: if approvedTeacher();
-      allow create: if approvedTeacher()
-        && request.resource.data.keys().hasOnly(['title', 'date', 'owner', 'createdAt', 'place', 'time'])
-        && dated(request.resource.data) && shortText(request.resource.data.place, 120)
-        && request.resource.data.get("time","") is string
-        && (request.resource.data.get("time","") == "" || request.resource.data.time.matches("^[0-9]{2}:[0-9]{2}$"));
-    }
-
-    match /teacherTasks/{id} {
-      allow read: if approvedTeacher();
-      allow create: if approvedTeacher()
-        && request.resource.data.keys().hasOnly(['title', 'date', 'owner', 'createdAt', 'detail', 'assignees'])
-        && dated(request.resource.data) && shortText(request.resource.data.detail, 1000)
-        && request.resource.data.assignees is list && request.resource.data.assignees.size() >= 1
-        && request.resource.data.assignees.size() <= 100;
-    }
-
-    match /teacherAccess/{uid} {
-      allow get: if sameAccount(uid) || isAdmin();
-      allow create: if validLink(uid) && request.resource.data.role == 'teacher';
-      allow update: if validLink(uid) && resource.data.get('teacherId', '') == ''
-        && request.resource.data.role == resource.data.role;
-
-    }
-
-    match /teachers/{id} {
-      allow read: if hasRole(['teacher', 'admin']);
-      allow create: if isAdmin() && validTeacher(request.resource.data);
-      allow update: if validTeacher(request.resource.data) && (isAdmin()
-        || (profileOwner(id)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'birth_date', 'phone', 'avatar', 'assigned_students', 'assigned_grade'])));
-      allow delete: if isAdmin();
-    }
-  }
-}
-)
-        && request.resource.data.options[1].matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}
-      allow read: if approvedTeacher();
-      allow create: if approvedTeacher()
-        && request.resource.data.keys().hasOnly(['title', 'date', 'owner', 'createdAt', 'place'])
-        && dated(request.resource.data) && shortText(request.resource.data.place, 120);
-    }
-
-    match /teacherTasks/{id} {
-      allow read: if approvedTeacher();
-      allow create: if approvedTeacher()
-        && request.resource.data.keys().hasOnly(['title', 'date', 'owner', 'createdAt', 'detail', 'assignees'])
-        && dated(request.resource.data) && shortText(request.resource.data.detail, 1000)
-        && request.resource.data.assignees is list && request.resource.data.assignees.size() >= 1
-        && request.resource.data.assignees.size() <= 100;
-    }
-
-    match /teacherAccess/{uid} {
-      allow get: if sameAccount(uid) || isAdmin();
-      allow create: if validLink(uid) && request.resource.data.role == 'teacher';
-      allow update: if validLink(uid) && resource.data.get('teacherId', '') == ''
-        && request.resource.data.role == resource.data.role;
-
-    }
-
-    match /teachers/{id} {
-      allow read: if hasRole(['teacher', 'admin']);
-      allow create: if isAdmin() && validTeacher(request.resource.data);
-      allow update: if validTeacher(request.resource.data) && (isAdmin()
-        || (profileOwner(id)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'birth_date', 'phone', 'avatar', 'assigned_students', 'assigned_grade'])));
-      allow delete: if isAdmin();
-    }
-  }
-}
-)
+        && request.resource.data.options[0].matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.options[1].matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && request.resource.data.options[0]!=request.resource.data.options[1]
         && request.resource.data.author == request.auth.uid
         && request.resource.data.createdAt == request.time;
@@ -263,8 +193,9 @@ service cloud.firestore {
     match /calendarEvents/{id} {
       allow read: if approvedTeacher();
       allow create: if approvedTeacher()
-        && request.resource.data.keys().hasOnly(['title', 'date', 'owner', 'createdAt', 'place'])
-        && dated(request.resource.data) && shortText(request.resource.data.place, 120);
+        && request.resource.data.keys().hasOnly(['title', 'date', 'owner', 'createdAt', 'place', 'time'])
+        && dated(request.resource.data) && shortText(request.resource.data.place, 120)
+        && shortText(request.resource.data.get('time',''), 5);
     }
 
     match /teacherTasks/{id} {
@@ -274,6 +205,12 @@ service cloud.firestore {
         && dated(request.resource.data) && shortText(request.resource.data.detail, 1000)
         && request.resource.data.assignees is list && request.resource.data.assignees.size() >= 1
         && request.resource.data.assignees.size() <= 100;
+      allow update: if approvedTeacher()
+        && get(/databases/$(database)/documents/teacherAccess/$(request.auth.uid)).data.teacherId in resource.data.assignees
+        && resource.data.get('done', false) == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done','doneBy','doneAt'])
+        && request.resource.data.done == true && request.resource.data.doneBy == request.auth.uid
+        && request.resource.data.doneAt == request.time;
     }
 
     match /teacherAccess/{uid} {

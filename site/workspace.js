@@ -84,7 +84,7 @@ export function watchWorkspace(db, user, sdk, signal) {
       const key = month.value + "-" + String(day).padStart(2, "0");
       const hasEvents = days.some((event) => event.date === key);
       const hasTasks = tasks.some(task=>task.date===key);
-      const button = element("button", day + (hasEvents ? " •" : "") + (hasTasks ? " ▪" : ""));
+      const button = element("button");button.append(element("span",day));const dots=element("span");dots.className="calendar-dots";if(hasEvents){const d=element("i");d.className="event-dot";dots.append(d);}if(hasTasks){const d=element("i");d.className=tasks.some(t=>t.date===key&&!t.done)?"task-dot":"done-dot";dots.append(d);}button.append(dots);if(key===seoulToday())button.classList.add("calendar-today");
       button.type = "button";
       button.setAttribute("aria-label", key + (hasEvents ? " 일정 있음" : ""));
       button.setAttribute("aria-pressed", String(selectedDate === key));
@@ -97,6 +97,8 @@ export function watchWorkspace(db, user, sdk, signal) {
       });
       grid.append(button);
     }
+    const add=element("button","＋ "+selectedDate.slice(5).replace("-","월 ")+"일 할 일 추가");add.type="button";add.className="calendar-add";add.addEventListener("click",()=>{taskForm.elements.namedItem("date").value=selectedDate;taskForm.closest("details").open=true;taskForm.elements.namedItem("title").focus();});daily.append(add);
+    for (const t of tasks.filter(t=>t.date===selectedDate)) daily.append(element("li",t.title+(t.done?" · Done":"")));
     for (const item of days.filter((event) => event.date === selectedDate)) {
       daily.append(element("li", [item.time,item.title,item.place].filter(Boolean).join(" · ")));
     }
@@ -104,19 +106,19 @@ export function watchWorkspace(db, user, sdk, signal) {
 
   function renderTasks() {
     renderCalendar();
-    const sorted = [...tasks].sort((a, b) => a.date.localeCompare(b.date));
-    const names = new Map(teachers.map(({ id, name }) => [id, name]));
-    const line = (task) => {
-      const mentions = task.assignees.map((id) => names.get(id)).filter(Boolean);
-      const item = element("li"); item.className="assigned-task";
-      item.append(element("strong",task.title),element("small","마감 "+task.date+" · "+mentions.join(", ")));
-      if (task.assignees.includes(teacherId)) item.append(element("small","내 담당 업무"));
-      if (task.detail) item.append(element("p", task.detail));
-      return item;
+    const sorted = [...tasks].filter(t=>t.date>=seoulToday()).sort((a,b)=>a.date.localeCompare(b.date));
+    const names=new Map(teachers.map(t=>[t.id,t.name]));
+    const line=task=>{
+      const item=element("li");item.className="assigned-task";const head=element("div");head.className="task-heading";head.append(element("strong",task.title));
+      if(task.done){const badge=element("span","Done");badge.className="task-done";head.append(badge);}
+      else if(task.assignees.includes(teacherId)){const close=element("button","완료하기");close.type="button";close.className="task-close";close.addEventListener("click",async()=>{close.disabled=true;try{await updateDoc(doc(db,"teacherTasks",task.id),{done:true,doneBy:user.uid,doneAt:serverTimestamp()});}catch{showStatus(calendarStatus,"완료 처리하지 못했어요. 접근 권한을 확인해 주세요.");close.disabled=false;}});head.append(close);}
+      item.append(head,element("small",task.assignees.map(id=>names.get(id)||"교사").join(" · ")));if(task.detail)item.append(element("p",task.detail));return item;
     };
-    taskList.replaceChildren(...sorted.map(line));
-    myTasks.replaceChildren(...sorted.filter((task) => task.assignees.includes(teacherId)).map(line));
-    if (teacherId && !myTasks.children.length) myTasks.append(element("li", "배정된 할 일이 없습니다."));
+    taskList.replaceChildren();let previous="";
+    for(const task of sorted){if(task.date!==previous){const date=element("li",new Intl.DateTimeFormat("ko-KR",{month:"long",day:"numeric",weekday:"short",timeZone:"UTC"}).format(new Date(task.date+"T00:00:00Z")));date.className="task-date";taskList.append(date);previous=task.date;}taskList.append(line(task));}
+    if(!sorted.length)taskList.append(element("li","다가오는 할 일이 없어요."));
+    myTasks.replaceChildren(...sorted.filter(t=>t.assignees.includes(teacherId)).map(line));
+    if(teacherId&&!myTasks.children.length)myTasks.append(element("li","함께할 일이 없어요."));
   }
 
   function readAvatar() {
@@ -296,6 +298,7 @@ export function watchWorkspace(db, user, sdk, signal) {
   month.addEventListener("change", () => {
     selectedDate = month.value + "-01";
     eventForm.elements.namedItem("date").value = selectedDate;
+    taskForm.elements.namedItem("date").value = selectedDate;
     renderCalendar();
   }, { signal });
   profile.addEventListener("input", () => {
