@@ -818,3 +818,5 @@ body>#update-banner:not([hidden]){translate:none!important;transform:none!import
 
 /* Stable header height across tabs, including those without actions. */
 main>header{box-sizing:border-box;height:80px!important;min-height:80px!important;max-height:80px!important;padding:18px 0!important;align-items:center;flex-shrink:0;} main>header>img{flex:none;width:36px;height:36px;} #header-actions:not([hidden]){height:44px;min-height:44px;align-items:center;} #header-actions button{margin-block:0!important;}
+
+.task-delete{display:grid;place-items:center;flex:none;width:36px;min-height:36px;height:36px;padding:0;background:#f5edf1;color:#9a5266;border-radius:10px;} .task-heading{flex-wrap:wrap;} .task-heading strong{min-width:90px;}

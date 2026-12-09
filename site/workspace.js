@@ -12,7 +12,7 @@ function element(tag, content) {
 
 export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
   const pendingHome=new Set(["notices","bulletin"]);const homeReady=key=>{pendingHome.delete(key);if(!pendingHome.size&&!signal.aborted)onReady();};
-  const { collection, doc, onSnapshot, addDoc, setDoc, updateDoc, runTransaction, serverTimestamp } = sdk;
+  const { collection, doc, onSnapshot, addDoc, setDoc, updateDoc, deleteDoc, runTransaction, serverTimestamp } = sdk;
   const personal = byId("personal");
   const profile = byId("profile-form");
   const avatarPreview = byId("my-avatar-preview");
@@ -138,6 +138,7 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
         }catch{picker.value=current;showStatus(calendarStatus,"상태를 저장하지 못했어요.");byId("profile-do-status").textContent="상태를 저장하지 못했어요.";}finally{picker.disabled=false;}});
         head.append(picker);
       }else{const badge=element("span",taskStates[current]);badge.className="task-state";badge.dataset.state=current;head.append(badge);}
+      if(task.assignees.includes(teacherId)){const remove=element("button");remove.type="button";remove.className="task-delete";remove.setAttribute("aria-label",task.title+" 삭제");remove.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg>';remove.addEventListener("click",async()=>{if(!confirm(task.title+(task.occurrence?" 반복 일정 전체를 삭제할까요?":" 일정을 삭제할까요?")))return;remove.disabled=true;try{await deleteDoc(doc(db,"teacherTasks",task.id));}catch{showStatus(calendarStatus,"일정을 삭제하지 못했어요.");byId("profile-do-status").textContent="일정을 삭제하지 못했어요.";remove.disabled=false;}});head.append(remove);}
       item.append(head,element("small",[task.date,task.time,...task.assignees.map(id=>names.get(id)||"교사")].filter(Boolean).join(" · ")));if(task.detail)item.append(element("p",task.detail));return item;
     };
   }
