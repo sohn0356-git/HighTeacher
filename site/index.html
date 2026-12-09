@@ -89,14 +89,14 @@
         <div class="bulletin-datebar"><label>예배 날짜 <input id="bulletin-date" type="date"></label></div>
         <p id="bulletin-status" role="status">승인된 교사 계정으로 주보를 열 수 있습니다.</p>
         <form id="bulletin-form" class="workspace-form" hidden>
-          <details class="bulletin-meta"><summary>예배 기본 정보 수정</summary><label>제목 <input name="title" required maxlength="160"></label><label>시간 / 장소 <input name="place" maxlength="240"></label></details><div class="bulletin-heading"><h2>예배 순서</h2><span>순서를 눌러 수정</span></div>
+          <details class="bulletin-meta" open><summary>1. 시간 / 장소 및 제목</summary><label>제목 <input name="title" required maxlength="160"></label><label>시간 / 장소 <input name="place" maxlength="240"></label></details><div class="bulletin-heading"><h2>2. 예배 큐시트</h2><span>순서를 눌러 수정</span></div>
           <div class="bulletin-table bulletin-editor-table"><table>
             <caption>예배 큐시트</caption>
             <thead><tr><th>시간</th><th>소요</th><th>순서</th><th>내용</th><th>담당자</th><th>비고</th><th>편집</th></tr></thead>
             <tbody id="bulletin-rows"></tbody>
           </table></div>
           <button id="bulletin-add" type="button">순서 추가</button>
-          <details class="bulletin-meta"><summary>광고 및 특이사항</summary><label>광고 <textarea name="announcements" maxlength="3000" rows="4"></textarea></label><label>특이사항 <textarea name="notes" maxlength="3000" rows="3"></textarea></label></details><div class="bulletin-actions"><button type="submit">주보 저장</button><button id="bulletin-export" type="button">PNG 내보내기</button></div>
+          <label>3. 광고 <textarea name="announcements" maxlength="3000" rows="4"></textarea></label><label>4. 특이사항 (선생님들 광고) <textarea name="notes" maxlength="3000" rows="3"></textarea></label><div class="bulletin-actions"><button type="submit">주보 저장</button><button id="bulletin-export" type="button">PNG 내보내기</button></div>
         </form>
       </section>
       <section id="panel-teachers" class="tab-panel" role="tabpanel" aria-labelledby="tab-teachers" tabindex="0" hidden>

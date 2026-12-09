@@ -648,3 +648,5 @@ button[type="submit"],#login,#install{background:var(--primary);color:white;bord
 .assigned-task small:last-child{color:var(--secondary-ink);}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
 #logout{background:#FFF0F1;color:#A52D42;}
+
+#bulletin-form .bulletin-meta label {margin:8px 0;} #bulletin-form > label {font-weight:600;} #bulletin-form > label textarea {font-weight:400;}

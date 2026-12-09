@@ -9,15 +9,8 @@ export function seoulToday() {
 }
 
 export function bulletinTemplate(previous) {
-  const defaults = [["10:30","10분","예배 준비"],["10:40","5분","예배의 부름"],["10:45","15분","찬양"],["11:00","5분","대표기도"],["11:05","5분","성경봉독"],["11:10","25분","설교"],["11:35","5분","봉헌"],["11:40","5분","광고"],["11:45","5분","축도"]];
-  const order = Array.isArray(previous?.rows) && previous.rows.length
-    ? previous.rows.map((row) => [row?.c0, row?.c1, row?.c2].map((value) => typeof value === "string" ? value : ""))
-    : defaults;
-  return {
-    title: "고등2부 주일예배", place: typeof previous?.place === "string" ? previous.place : "",
-    announcements: "", notes: "",
-    rows: order.slice(0, 24).map(([c0, c1, c2]) => { const fallback = defaults.find(row=>row[2]===c2); return {c0:c0||fallback?.[0]||"",c1:c1||fallback?.[1]||"",c2}; })
-  };
+  const defaults = [["10:20 ~ 10:50","30","세팅 및 리허설","찬양팀 준비 및 연습","찬양국",""],["10:30 ~ 10:40","10","준비 기도회","예배를 위한 준비 기도회","예배팀",""],["10:40 ~ 10:55","15","예배 전 점검","찬양, 영상, 자막, PPT, 기도, 말씀\n(기도의 자리 안내: 예배팀)","방송팀","예배 영상 녹화(50~55분쯤 시작)"],["10:55 ~ 10:58","3","인사","","","57분 등단하여 인사"],["10:58 ~ 11:00","2","촛불 점화","","",""],["11:00 ~ 11:01","1","예배의 부름","신앙고백(사도신경)","","11시 정각에 사도신경"],["11:01 ~ 11:20","19","찬양","","찬양팀","PPT: 가사"],["11:20 ~ 11:23","3","대표기도","","","반주: 기도후주"],["11:23 ~ 11:25","2","성경봉독","","","PPT: 성경 본문"],["11:25 ~ 11:30","5","교제의 시간","","","BGM"],["11:30 ~ 11:50","20","설교","","","설교 PPT"],["11:50 ~ 11:55","5","성찬식","","","PPT: 문답"],["11:55 ~ 12:00","5","봉헌","","","반주"],["12:00 ~ 12:03","3","결단(파송)","","찬양국","PPT: 가사"],["12:03 ~ 12:05","2","축도","","","반주: 축도후주"],["12:05 ~ 12:10","5","광고","","",""]];
+  return { title: "고등2부 예배", place: "오전 9:30 ~ 13:00 / 이레아트홀(이레비전센터 지하1층)", announcements: "", notes: "", rows: defaults.map(cells => Object.fromEntries(cells.map((value,i)=>["c"+i,value]))) };
 }
 
 export async function previousBulletin(db, sdk, date) {
@@ -50,10 +43,10 @@ function renderBulletinArtwork(data, date) {
   canvas.width = width;
   context.font = '18px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
   const blocks = [
-    { values: [date + "  " + data.title], columns: [1120], color: "#173d35", ink: "#ffffff" },
-    { values: [data.place], columns: [1120], color: "#edf4ef" },
-    { values: columns, columns: widths, color: "#cfe0d7" },
-    ...data.rows.map(({ cells: values }, index) => ({ values, columns: widths, color: index % 2 ? "#fff8e5" : "#ffffff" })),
+    { values: [date + "  " + data.title], columns: [1120], color: "#ffffff", ink: "#252638" },
+    { values: [data.place], columns: [1120], color: "#ffffff" },
+    { values: columns, columns: widths, color: "#F0EDFF" },
+    ...data.rows.map(({ cells: values }, index) => ({ values, columns: widths, color: index >= 3 && index <= 14 ? "#fff8e5" : "#ffffff" })),
     { values: ["광고\n" + data.announcements], columns: [1120], color: "#edf4ef" },
     { values: ["특이사항\n" + data.notes], columns: [1120], color: "#ffffff" }
   ].map((block) => {
@@ -73,7 +66,7 @@ function renderBulletinArtwork(data, date) {
       context.fillRect(x, y, cellWidth, block.height);
       context.strokeStyle = "#c5d2ca";
       context.strokeRect(x + .5, y + .5, cellWidth, block.height);
-      context.fillStyle = block.ink || "#173d35";
+      context.fillStyle = block.ink || "#252638";
       cell.forEach((line, i) => context.fillText(line, x + 10, y + 28 + i * 25));
       x += cellWidth;
     });
