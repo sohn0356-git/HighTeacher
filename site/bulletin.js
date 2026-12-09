@@ -36,12 +36,12 @@ function wrap(context, value, width) {
   });
 }
 
-function renderBulletinArtwork(data, date) {
+function renderBulletinArtwork(data, date, compact=false) {
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d");
-  const width = 1184;
+  const width = compact ? 1124 : 1184;
   canvas.width = width;
-  context.font = '18px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+  context.font = (compact ? '23px' : '18px') + ' "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
   const blocks = [
     { values: [date + "  " + data.title], columns: [1120], color: "#ffffff", ink: "#252638" },
     { values: [data.place], columns: [1120], color: "#ffffff" },
@@ -51,15 +51,15 @@ function renderBulletinArtwork(data, date) {
     { values: ["특이사항\n" + data.notes], columns: [1120], color: "#ffffff" }
   ].map((block) => {
     const lines = block.values.map((value, i) => wrap(context, value, block.columns[i] - 20));
-    return { ...block, lines, height: Math.max(...lines.map((cell) => cell.length)) * 25 + 20 };
+    return { ...block, lines, height: Math.max(...lines.map((cell) => cell.length)) * (compact ? 30 : 25) + 20 };
   });
-  canvas.height = blocks.reduce((total, block) => total + block.height, 48);
-  context.font = '18px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+  canvas.height = blocks.reduce((total, block) => total + block.height, compact ? 8 : 48);
+  context.font = (compact ? '23px' : '18px') + ' "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, width, canvas.height);
-  let y = 24;
+  let y = compact ? 4 : 24;
   for (const block of blocks) {
-    let x = 32;
+    let x = compact ? 2 : 32;
     block.lines.forEach((cell, index) => {
       const cellWidth = block.columns[index];
       context.fillStyle = block.color;
@@ -67,7 +67,7 @@ function renderBulletinArtwork(data, date) {
       context.strokeStyle = "#c5d2ca";
       context.strokeRect(x + .5, y + .5, cellWidth, block.height);
       context.fillStyle = block.ink || "#252638";
-      cell.forEach((line, i) => context.fillText(line, x + 10, y + 28 + i * 25));
+      cell.forEach((line, i) => context.fillText(line, x + 10, y + (compact ? 30 : 28) + i * (compact ? 30 : 25)));
       x += cellWidth;
     });
     y += block.height;
@@ -324,7 +324,7 @@ export function renderHomeBulletin(data, sunday, message) {
     title: text(data.title), place: text(data.place),
     announcements: text(data.announcements), notes: text(data.notes),
     rows: rows.map((row) => ({ cells: columns.map((_label, i) => text(row?.["c" + i])) }))
-  }, sunday);
+  }, sunday, true);
   preview.className = "bulletin-artwork";
   preview.setAttribute("role", "img");
   preview.setAttribute("aria-label", sunday + " " + text(data.title) + " 주보 PNG 미리보기");
