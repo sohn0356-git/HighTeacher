@@ -62,27 +62,26 @@
       <section id="panel-schedule" class="tab-panel" role="tabpanel" aria-labelledby="tab-schedule" tabindex="0" hidden>
         <h1>일정</h1>
         <div id="calendar"></div>
-        <form id="event-form" class="workspace-form" hidden>
+        <details class="schedule-compose"><summary>＋ 회의 · 행사 등록</summary><form id="event-form" class="workspace-form" hidden>
           <label>일정 날짜 <input name="date" type="date" required></label>
-          <label>일정 제목 <input name="title" maxlength="120" required></label>
+          <label>회의 · 행사명 <input name="title" maxlength="120" required placeholder="예: 교사 정기회의"></label><label>시작 시간 <input name="time" type="time"></label>
           <label>장소 <input name="place" maxlength="120"></label>
           <button type="submit">일정 추가</button>
-        </form>
-        <section id="polls"><h2>일정 협의</h2><p id="poll-status" role="status">승인된 교사 계정으로 참여할 수 있어요.</p><div id="poll-list"></div><form id="poll-form" class="workspace-form" hidden><label>협의 제목<input name="title" required maxlength="120" placeholder="예: 교사 모임 날짜"></label><label>후보 날짜 1<input type="date" name="first" required></label><label>후보 날짜 2<input type="date" name="second" required></label><button type="submit">일정 투표 만들기</button></form></section><h2>할 일</h2>
-        <form id="task-form" class="workspace-form" hidden>
+        </form></details><h2>업무와 마감일</h2><details class="schedule-compose"><summary>＋ 담당 업무 지정</summary><form id="task-form" class="workspace-form" hidden>
           <label>할 일 <input name="title" maxlength="120" required></label>
           <label>마감일 <input name="date" type="date" required></label>
           <div id="task-mentions" class="mention-field">
             <label for="task-mention-input">담당 교사</label>
             <div id="task-mention-chips"></div>
-            <input id="task-mention-input" type="text" placeholder="@이름을 입력하세요" autocomplete="off"
+            <input id="task-mention-input" type="text" placeholder="이름으로 검색하거나 눌러 선택" autocomplete="off"
               role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="task-mention-options">
             <ul id="task-mention-options" role="listbox" hidden></ul>
           </div>
           <label>내용 <textarea name="detail" maxlength="1000"></textarea></label>
-          <button type="submit">할 일 올리기</button>
-        </form>
-        <ul id="task-list"></ul>
+          <button type="submit">업무 배정하기</button>
+        </form></details>
+        <ul id="task-list"></ul><section id="polls"><h2>일정 협의</h2><p id="poll-status" role="status">승인된 교사 계정으로 참여할 수 있어요.</p><div id="poll-list"></div><form id="poll-form" class="workspace-form" hidden><label>협의 제목<input name="title" required maxlength="120" placeholder="예: 교사 모임 날짜"></label><label>후보 날짜 1<input type="date" name="first" required></label><label>후보 날짜 2<input type="date" name="second" required></label><button type="submit">일정 투표 만들기</button></form></section>
+        
         <p id="calendar-status" role="status">승인된 교사 계정으로 일정과 할 일을 열 수 있습니다.</p>
       </section>
       <section id="panel-bulletin" class="tab-panel" role="tabpanel" aria-labelledby="tab-materials" tabindex="0" hidden>

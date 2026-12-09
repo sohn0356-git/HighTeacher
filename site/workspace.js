@@ -83,29 +83,34 @@ export function watchWorkspace(db, user, sdk, signal) {
     for (let day = 1; day <= count; day++) {
       const key = month.value + "-" + String(day).padStart(2, "0");
       const hasEvents = days.some((event) => event.date === key);
-      const button = element("button", day + (hasEvents ? " ·" : ""));
+      const hasTasks = tasks.some(task=>task.date===key);
+      const button = element("button", day + (hasEvents ? " •" : "") + (hasTasks ? " ▪" : ""));
       button.type = "button";
       button.setAttribute("aria-label", key + (hasEvents ? " 일정 있음" : ""));
       button.setAttribute("aria-pressed", String(selectedDate === key));
       button.addEventListener("click", () => {
         selectedDate = key;
         eventForm.elements.namedItem("date").value = key;
+        taskForm.elements.namedItem("date").value = key;
         renderCalendar();
         grid.querySelector('[aria-pressed="true"]')?.focus();
       });
       grid.append(button);
     }
     for (const item of days.filter((event) => event.date === selectedDate)) {
-      daily.append(element("li", item.title + (item.place ? " · " + item.place : "")));
+      daily.append(element("li", [item.time,item.title,item.place].filter(Boolean).join(" · ")));
     }
   }
 
   function renderTasks() {
+    renderCalendar();
     const sorted = [...tasks].sort((a, b) => a.date.localeCompare(b.date));
     const names = new Map(teachers.map(({ id, name }) => [id, name]));
     const line = (task) => {
       const mentions = task.assignees.map((id) => names.get(id)).filter(Boolean);
-      const item = element("li", [task.date, task.title, ...mentions.map((name) => "@" + name)].join(" · "));
+      const item = element("li"); item.className="assigned-task";
+      item.append(element("strong",task.title),element("small","마감 "+task.date+" · "+mentions.join(", ")));
+      if (task.assignees.includes(teacherId)) item.append(element("small","내 담당 업무"));
       if (task.detail) item.append(element("p", task.detail));
       return item;
     };
@@ -318,7 +323,7 @@ export function watchWorkspace(db, user, sdk, signal) {
       const fields = { title: data.get("title").trim(), date: data.get("date"),
         owner: user.uid, createdAt: serverTimestamp() };
       if (!fields.title || !fields.date) return;
-      if (path === "calendarEvents") fields.place = data.get("place").trim();
+      if (path === "calendarEvents") { fields.place = data.get("place").trim(); fields.time = data.get("time") || ""; }
       else {
         fields.detail = data.get("detail").trim();
         fields.assignees = mentions.selectedIds();
@@ -441,8 +446,7 @@ function createMentionPicker(signal) {
 
   function updateSuggestions() {
     const query = input.value.trim();
-    if (!query.startsWith("@")) { close(); return; }
-    const needle = query.slice(1).replace(/\s/g, "").toLocaleLowerCase("ko");
+    const needle = query.replace(/^@/,"").replace(/\s/g, "").toLocaleLowerCase("ko");
     matches = teachers.filter(({ id, name }) =>
       !selected.has(id) && name.replace(/\s/g, "").toLocaleLowerCase("ko").includes(needle)
     ).slice(0, 12);
