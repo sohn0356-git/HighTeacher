@@ -1,16 +1,18 @@
 const options = {
-  skin: ["#f4c99f", "#d99469", "#9d6549"],
-  hair: ["#382d35", "#784834", "#c58a49", "#77647f"],
+  skin: ["#f4c99f", "#d99469", "#9d6549", "#f5dec9", "#6b4034"],
+  hair: ["#382d35", "#784834", "#c58a49", "#77647f", "#c8bdad", "#b2523d"],
   outfit: ["#477e75", "#e5a544", "#7666ae", "#d16f7b", "#427eb0", "#b44f46"]
 };
+
+export const avatarOptions = { skin: 5, hair: 6, outfit: 6, presentation: 3, glasses: 3, necklace: 3 };
 
 export function avatarStyle(id, saved = {}) {
   let seed = 0;
   for (const char of id) seed = (Math.imul(seed, 31) + char.codePointAt(0)) >>> 0;
-  return Object.fromEntries(Object.entries(options).map(([key, colors], index) => {
+  return Object.fromEntries(Object.entries(avatarOptions).map(([key, count], index) => {
     const value = saved?.[key];
-    return [key, Number.isInteger(value) && value >= 0 && value < colors.length
-      ? value : (seed >>> (index * 7)) % colors.length];
+    return [key, Number.isInteger(value) && value >= 0 && value < count
+      ? value : index < 3 ? (seed >>> (index * 7)) % [3, 4, 6][index] : 0];
   }));
 }
 
@@ -46,14 +48,44 @@ export function drawAvatar(canvas, style) {
   box(-4.7, -.4, 5, 2, 2.5, 4, shirt);
   box(-4.7, -.4, 3.8, 2, 2.4, 1.4, skin);
   box(-3, -.8, 4, 5.6, 4, 6.5, shirt);
+  if (style.presentation === 1) {
+    face([[-1.2,3.24,10],[.9,3.24,10],[-.25,3.24,8.5]], "#fff1d4");
+    face([[-.52,3.25,9], [.05,3.25,9], [.35,3.25,6.5], [-.19,3.25,5.9], [-.7,3.25,6.5]], "#315164");
+  }
+  if (style.presentation === 2) {
+    box(-4.3,-1.8,7.4,1.7,3.5,7.6,hair);
+    box(2.4,-1.8,7.4,1.8,3,7.6,hair);
+  }
+  if (style.necklace) {
+    const metal = style.necklace === 1 ? "#f6d17a" : "#f7eee2";
+    face([[-1.75,3.29,9.8],[-.2,3.29,8.3],[1.45,3.29,9.8],[.96,3.29,9.8],[-.2,3.29,8.7],[-1.3,3.29,9.8]], metal);
+    box(-.5,3.2,7.8,.65,.25,.65,metal);
+  }
   box(2.5, -.4, 5, 2, 2.5, 4, shirt);
   box(2.5, -.4, 3.8, 2, 2.4, 1.4, skin);
   box(-3.6, -1.8, 10, 7, 6, 6, skin);
   box(-4, -2.1, 15, 7.8, 6.5, 2.5, hair);
   box(2.7, -1.9, 11.5, 1.1, 3.4, 3.5, hair);
   box(-3.9, 3.6, 13.5, 1.5, 1, 1.7, hair);
+  if (style.presentation === 1) box(1.8, -1.3, 16.9, 1.8, 3, 1.1, hair);
+  if (style.presentation === 2) {
+    box(-3.9,3.25,10.2,1.3,1.1,4.4,hair);
+    box(2.5,3.1,9.5,1.2,1.2,4.75,hair);
+  }
   for (const x of [-2, .8]) {
     face([[x,4.24,12.7],[x+.65,4.24,12.7],[x+.65,4.24,13.55],[x,4.24,13.55]], "#2f2530");
+  }
+  if (style.glasses) {
+    const frame = style.glasses === 1 ? "#282632" : "#ba744e";
+    for (const x of [-2.45,.35]) {
+      for (const z of [12.35,13.76]) {
+        face([[x,4.3,z],[x+1.75,4.3,z],[x+1.75,4.3,z+.24],[x,4.3,z+.24]],frame);
+      }
+      for (const edge of [x,x+1.5]) {
+        face([[edge,4.3,12.35],[edge+.24,4.3,12.35],[edge+.24,4.3,14],[edge,4.3,14]],frame);
+      }
+    }
+    face([[-.75,4.3,13.18],[.4,4.3,13.18],[.4,4.3,13.42],[-.75,4.3,13.42]],frame);
   }
   face([[-.8,4.24,11.5],[.35,4.24,11.5],[.35,4.24,11.9],[-.8,4.24,11.9]], "#9d5859");
 }

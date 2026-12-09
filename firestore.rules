@@ -40,11 +40,18 @@ service cloud.firestore {
       return value == null || (value is string && value.size() <= limit);
     }
 
+    function avatarOption(value) {
+      return value is int && value >= 0 && value <= 2;
+    }
+
     function validAvatar(avatar) {
-      return avatar is map && avatar.keys().hasOnly(['skin', 'hair', 'outfit'])
-        && avatar.skin is int && avatar.skin >= 0 && avatar.skin <= 2
-        && avatar.hair is int && avatar.hair >= 0 && avatar.hair <= 3
-        && avatar.outfit is int && avatar.outfit >= 0 && avatar.outfit <= 5;
+      return avatar is map && avatar.keys().hasOnly(['skin', 'hair', 'outfit', 'presentation', 'glasses', 'necklace'])
+        && avatar.skin is int && avatar.skin >= 0 && avatar.skin <= 4
+        && avatar.hair is int && avatar.hair >= 0 && avatar.hair <= 5
+        && avatar.outfit is int && avatar.outfit >= 0 && avatar.outfit <= 5
+        && avatarOption(avatar.get("presentation", 0))
+        && avatarOption(avatar.get("glasses", 0))
+        && avatarOption(avatar.get("necklace", 0));
     }
 
     function validTeacher(record) {

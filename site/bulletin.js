@@ -23,7 +23,7 @@ function wrap(context, value, width) {
   });
 }
 
-function exportPng(data, date) {
+function renderBulletinArtwork(data, date) {
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d");
   const width = 1184;
@@ -59,7 +59,11 @@ function exportPng(data, date) {
     });
     y += block.height;
   }
-  canvas.toBlob((blob) => {
+  return canvas;
+}
+
+function exportPng(data, date) {
+  renderBulletinArtwork(data, date).toBlob((blob) => {
     if (!blob) { byId("bulletin-status").textContent = "이미지를 만들지 못했습니다."; return; }
     const link = document.createElement("a");
     link.download = date + "-고등2부-주보.png";
@@ -255,8 +259,24 @@ export function renderHomeBulletin(data, sunday, message) {
     parent.append(node);
   }
 
-  appendText(content, "h3", data.title);
-  appendText(content, "p", [sunday, data.place].filter(Boolean).join(" · "));
+  const rows = Array.isArray(data.rows) ? data.rows.slice(0, 24) : [];
+  const text = (value) => typeof value === "string" ? value : "";
+  const preview = renderBulletinArtwork({
+    title: text(data.title), place: text(data.place),
+    announcements: text(data.announcements), notes: text(data.notes),
+    rows: rows.map((row) => ({ cells: columns.map((_label, i) => text(row?.["c" + i])) }))
+  }, sunday);
+  preview.className = "bulletin-artwork";
+  preview.setAttribute("role", "img");
+  preview.setAttribute("aria-label", sunday + " " + text(data.title) + " 주보 PNG 미리보기");
+  content.append(preview);
+
+  const detail = document.createElement("details");
+  detail.className = "bulletin-text";
+  appendText(detail, "summary", "주보를 텍스트로 읽기");
+  content.append(detail);
+  appendText(detail, "h3", text(data.title));
+  appendText(detail, "p", [sunday, data.place].filter(Boolean).join(" · "));
   if (Array.isArray(data.rows) && data.rows.length) {
     const scroll = document.createElement("div");
     scroll.className = "bulletin-table";
@@ -274,11 +294,11 @@ export function renderHomeBulletin(data, sunday, message) {
       });
     }
     scroll.append(table);
-    content.append(scroll);
+    detail.append(scroll);
   }
   for (const [title, value] of [["광고", data.announcements], ["특이사항", data.notes]]) {
     if (!value) continue;
-    appendText(content, "h4", title);
-    appendText(content, "p", value);
+    appendText(detail, "h4", title);
+    appendText(detail, "p", value);
   }
 }

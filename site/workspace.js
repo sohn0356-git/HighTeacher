@@ -1,4 +1,4 @@
-import { avatarStyle, drawAvatar } from "./avatars.js?v=local";
+import { avatarOptions, avatarStyle, drawAvatar } from "./avatars.js?v=local";
 import { weekOf } from "./manitto.js?v=local";
 import { watchNotices } from "./notices.js?v=local";
 import { renderHomeBulletin, seoulToday, watchBulletin } from "./bulletin.js?v=local";
@@ -15,7 +15,7 @@ export function watchWorkspace(db, user, sdk, signal) {
   const personal = byId("personal");
   const profile = byId("profile-form");
   const avatarPreview = byId("my-avatar-preview");
-  const avatarKeys = ["skin", "hair", "outfit"];
+  const avatarKeys = Object.keys(avatarOptions);
   const personalStatus = byId("personal-status");
   const eventForm = byId("event-form");
   const taskForm = byId("task-form");
