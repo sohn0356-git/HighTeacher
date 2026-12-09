@@ -90,6 +90,7 @@ function renderView() {
   entry.hidden = showHome;
   home.hidden = !showHome;
   logout.hidden = !signedIn;
+  document.querySelector("#header-actions").hidden = !showHome;
   backToLogin.hidden = signedIn;
   document.querySelector("#guest-roster").hidden = signedIn || !guest;
   if (!showHome) resetTeacherTabs();

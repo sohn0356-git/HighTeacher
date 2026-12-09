@@ -26,7 +26,7 @@
     <header>
       <img src="./icons/icon-192.png" width="62" height="62" alt="">
       <span>HIGH TEACHER</span>
-    </header>
+    <div id="header-actions" hidden><button id="notification-bell" type="button" aria-label="알림 설정"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="notification-dot" hidden></span></button><button id="open-admin" type="button" hidden class="action-icon" aria-label="관리자 페이지" title="관리자 페이지"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-8 9-8 9s-8-4-8-9V7zM9 12l2 2 4-4"/></svg></button><button id="logout" type="button" hidden class="action-icon" aria-label="로그아웃" title="로그아웃"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg></button></div></header>
     <div id="update-banner" hidden role="region" aria-label="앱 업데이트"><div class="update-copy"><strong>새 버전이 준비됐어요</strong><span>원할 때 업데이트해 주세요.</span></div><div class="update-actions"><button id="dismiss-update" type="button">나중에</button><button id="apply-update" type="button">업데이트</button></div></div>
     <section id="entry" aria-labelledby="title">
       <h1 id="title">고등부 교사 공간</h1>
@@ -36,7 +36,7 @@
     </section>
     <section id="teacher-home" aria-label="교사 공간" hidden>
       <section id="panel-home" class="tab-panel" role="tabpanel" aria-labelledby="tab-home" tabindex="0">
-        <div class="home-topline"><h1 id="home-title" tabindex="-1">교사 홈</h1><button id="notification-bell" type="button" aria-label="알림 설정"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="notification-dot" hidden></span></button></div><p id="notification-status" role="status" hidden></p>
+        <div class="home-topline"><h1 id="home-title" tabindex="-1">교사 홈</h1></div><p id="notification-status" role="status" hidden></p>
         <section id="home-notices" class="home-feature" aria-labelledby="notice-title">
           <h2 id="notice-title">공지사항</h2>
           <p id="notice-status" role="status">교사 계정으로 로그인하면 공지사항을 볼 수 있습니다.</p>
@@ -86,7 +86,7 @@
         <div id="general-roster"></div>
       </section>
       <section id="panel-more" class="tab-panel" role="tabpanel" aria-labelledby="tab-more" tabindex="0" hidden>
-        <div class="profile-topline"><h1>내 프로필</h1><div class="profile-top-actions"><button id="open-admin" type="button" hidden class="action-icon" aria-label="관리자 페이지" title="관리자 페이지"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-8 9-8 9s-8-4-8-9V7zM9 12l2 2 4-4"/></svg></button><button id="logout" type="button" hidden class="action-icon" aria-label="로그아웃" title="로그아웃"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg></button></div></div>
+        <div class="profile-topline"><h1>내 프로필</h1></div>
         
         <section id="personal" hidden>
           <div id="profile-summary" hidden><div class="profile-hero"><canvas id="profile-avatar" aria-label="내 캐릭터"></canvas><h2 id="profile-name"></h2><button id="edit-avatar" type="button" class="action-icon" aria-label="캐릭터 수정하기" title="캐릭터 수정하기"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 16 12-12 4 4L8 20H4zM14 6l4 4"/></svg></button></div><div class="profile-info"><h3>내 정보</h3><p id="profile-birth"></p><p id="profile-phone"></p><p id="profile-grade"></p><p id="profile-students"></p><button id="edit-info" type="button" class="action-icon" aria-label="개인정보 수정하기" title="개인정보 수정하기"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 16 12-12 4 4L8 20H4zM14 6l4 4"/></svg></button></div></div>
