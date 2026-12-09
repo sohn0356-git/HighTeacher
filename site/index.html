@@ -211,7 +211,7 @@
       <form method="dialog"><button aria-label="교사 정보 닫기" class="action-icon" aria-label="닫기" title="닫기"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form>
       <canvas id="teacher-detail-avatar" aria-hidden="true"></canvas>
       <h2 id="teacher-detail-name"></h2>
-      <dl id="teacher-detail-fields"></dl><button id="teacher-whisper" type="button" hidden>귓속말 보내기</button>
+      <dl id="teacher-detail-fields"></dl><div id="teacher-social-state"></div><div id="teacher-social-actions" hidden><button id="teacher-whisper" type="button" hidden>귓속말</button><button id="teacher-cheer" type="button">♡ 응원</button><button id="teacher-pray" type="button">🙏 기도</button></div><form id="teacher-mood-form" hidden><label>오늘의 기분<select name="mood"><option value="">선택 안 함</option><option>😊 감사</option><option>😄 기쁨</option><option>😴 피곤</option><option>😔 힘듦</option><option>🙏 기도 중</option></select></label><label>기도제목 (교사 공개)<textarea name="prayer" maxlength="300" rows="2"></textarea></label><button type="submit">저장</button></form><p id="teacher-social-status" role="status"></p>
     </dialog>
     <footer>
       <button id="install" type="button" hidden class="action-icon" aria-label="앱 설치" title="앱 설치"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></button>
