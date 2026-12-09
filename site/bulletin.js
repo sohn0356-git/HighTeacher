@@ -346,34 +346,4 @@ export function renderHomeBulletin(data, sunday, message) {
   });
   content.append(zoomButton);
 
-  const detail = document.createElement("details");
-  detail.className = "bulletin-text";
-  appendText(detail, "summary", "주보를 텍스트로 읽기");
-  content.append(detail);
-  appendText(detail, "h3", text(data.title));
-  appendText(detail, "p", [sunday, data.place].filter(Boolean).join(" · "));
-  if (Array.isArray(data.rows) && data.rows.length) {
-    const scroll = document.createElement("div");
-    scroll.className = "bulletin-table";
-    const table = document.createElement("table");
-    table.createCaption().textContent = "예배 큐시트";
-    const heading = table.createTHead().insertRow();
-    for (const label of columns) appendText(heading, "th", label);
-    const body = table.createTBody();
-    for (const item of data.rows) {
-      const row = body.insertRow();
-      columns.forEach((label, i) => {
-        const cell = row.insertCell();
-        cell.dataset.label = label;
-        cell.textContent = typeof item?.["c" + i] === "string" ? item["c" + i] : "";
-      });
-    }
-    scroll.append(table);
-    detail.append(scroll);
-  }
-  for (const [title, value] of [["광고", data.announcements], ["특이사항", data.notes]]) {
-    if (!value) continue;
-    appendText(detail, "h4", title);
-    appendText(detail, "p", value);
-  }
 }
