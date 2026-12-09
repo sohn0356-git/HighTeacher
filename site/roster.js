@@ -10,8 +10,10 @@ const list = document.querySelector("#teacher-list");
 const renderMeadow = createTeacherMeadow();
 const form = document.querySelector("#teacher-form");
 const cancel = document.querySelector("#cancel-edit");
-const importFile = document.querySelector("#roster-import");
-const emptyRoster = document.querySelector("#roster-import-help");
+const addTeacher = document.querySelector("#add-teacher");
+const rosterDialog = document.querySelector("#roster-dialog");
+const dialogTitle = document.querySelector("#roster-dialog-title");
+
 const general = document.querySelector("#teacher-home");
 const adminPage = document.querySelector("#admin-page");
 const openAdmin = document.querySelector("#open-admin");
@@ -71,6 +73,7 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
     if (changed) general.hidden = value;
     (value ? adminRoster : generalRoster).append(section);
     admin.hidden = !value;
+    if(!value&&rosterDialog.open)resetForm();
     rosterTitle.textContent = value ? "교사 명단 관리" : "교사 명단";
     manitto?.setEnabled(value);
     workspace?.setAdmin(value);
@@ -85,8 +88,9 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
   function resetForm() {
     form.reset();
     editingId = undefined;
-    cancel.hidden = true;
-    save.textContent = "교사 추가";
+    if(rosterDialog.open)rosterDialog.close();
+    save.textContent = "추가하기";
+    dialogTitle.textContent="교사 추가";
   }
 
   function editTeacher(teacher) {
@@ -97,14 +101,15 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
     if (teacher.assigned_grade === undefined && /^고[123]$/.test(teacher.assigned_class ?? "")) {
       form.elements.namedItem("assigned_grade").value = teacher.assigned_class;
     }
-    cancel.hidden = false;
-    save.textContent = "변경 저장";
+    dialogTitle.textContent="교사 수정";
+    save.textContent = "완료";
+    if(!rosterDialog.open)rosterDialog.showModal();
     form.elements.namedItem("name").focus();
   }
 
   function renderTeachers(removeTeacher) {
     list.replaceChildren();
-    emptyRoster.hidden = teachers.length > 0;
+
     list.hidden = !adminView;
     renderMeadow(teachers, !adminView);
     if (!adminView) return;
@@ -164,7 +169,7 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
       if (!adminView || !canEdit || pending || stopped) return;
       pending = true;
       save.disabled = true;
-      importFile.disabled = true;
+      addTeacher.disabled = true;
       try {
         await action();
         if (!stopped && canEdit) status.textContent = success;
@@ -178,7 +183,7 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
         pending = false;
         if (!stopped) {
           save.disabled = false;
-          importFile.disabled = false;
+          addTeacher.disabled = false;
         }
       }
     }
@@ -199,33 +204,7 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
       }, "명단을 저장했습니다.");
     }, { signal: events.signal });
 
-    importFile.addEventListener("change", () => {
-      const file = importFile.files[0];
-      importFile.value = "";
-      if (!file) return;
-      write(async () => {
-        if (file.size > 250000) throw new Error("파일이 너무 큽니다.");
-        const rows = JSON.parse(await file.text());
-        if (!Array.isArray(rows) || rows.length < 1 || rows.length > 100) {
-          throw new Error("가져올 명단을 확인해 주세요.");
-        }
-        const ids = new Set();
-        const records = rows.map((row) => {
-          if (typeof row?.id !== "string" || !/^[A-Za-z0-9-]{1,100}$/.test(row.id) || ids.has(row.id)) {
-            throw new Error("명단 ID를 확인해 주세요.");
-          }
-          ids.add(row.id);
-          return { ref: doc(roster, row.id), data: teacherFields(row) };
-        });
-        await runTransaction(db, async (transaction) => {
-          const existing = await Promise.all(records.map(({ ref }) => transaction.get(ref)));
-          records.forEach(({ ref, data }, index) => {
-            if (!existing[index].exists()) transaction.set(ref, data);
-          });
-        });
-      }, "가져오기를 완료했습니다. 기존 항목은 유지했습니다.");
-    }, { signal: events.signal });
-
+    addTeacher.addEventListener("click",()=>{if(!adminView||!canEdit)return;resetForm();rosterDialog.showModal();form.elements.namedItem("name").focus();},{signal:events.signal});
     openAdmin.addEventListener("click", () => renderTeachers(removeTeacher), { signal: events.signal });
     closeAdmin.addEventListener("click", () => renderTeachers(removeTeacher), { signal: events.signal });
 
@@ -298,7 +277,7 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
   }
 
   save.disabled = false;
-  importFile.disabled = false;
+  addTeacher.disabled = false;
   connect().catch(() => {
     if (stopped) return;
     section.hidden = false;
