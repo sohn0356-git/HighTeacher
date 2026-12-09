@@ -82,8 +82,9 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
     }
   }
 
-  openAdmin.addEventListener("click", () => showAdmin(true), { signal: events.signal });
-  closeAdmin.addEventListener("click", () => showAdmin(false), { signal: events.signal });
+  openAdmin.addEventListener("click", () => {if(adminPage.hidden){history.pushState({...history.state,highteacherAdmin:true},"");showAdmin(true);}}, { signal: events.signal });
+  closeAdmin.addEventListener("click", () => {if(history.state?.highteacherAdmin)history.back();else showAdmin(false);}, { signal: events.signal });
+  window.addEventListener("popstate",()=>{if(!adminPage.hidden)showAdmin(false);else if(history.state?.highteacherAdmin&&!openAdmin.hidden)showAdmin(true);},{signal:events.signal});
 
   function resetForm() {
     form.reset();

@@ -822,3 +822,5 @@ main>header{box-sizing:border-box;height:80px!important;min-height:80px!importan
 .task-delete{display:grid;place-items:center;flex:none;width:36px;min-height:36px;height:36px;padding:0;background:#f5edf1;color:#9a5266;border-radius:10px;} .task-heading{flex-wrap:wrap;} .task-heading strong{min-width:90px;}
 
 #task-form [aria-invalid=true]{border:1px solid #d98b9b!important;background:#fff8fa!important;outline-color:#d98b9b;} #task-form .task-field-error{display:block;color:#a74760;font-size:12px;font-weight:500;margin:3px 0 0;line-height:1.5;}
+
+#header-actions #close-admin{display:none!important;} body:has(#admin-page:not([hidden])) #header-actions #close-admin{display:inline-flex!important;} #admin-page>.home-heading{height:0!important;min-height:0!important;margin:0!important;padding:0!important;}
