@@ -134,12 +134,13 @@ export function watchWorkspace(db, user, sdk, signal) {
     if (self && approved) {
       byId("profile-name").textContent = self.name;
       byId("profile-birth").textContent = "생년월일 · " + (self.birth_date || "미등록");
+      byId("profile-grade").textContent = "담당반 · " + (self.assigned_grade || "없음");
       byId("profile-students").textContent = "담당 학생 · " + (self.assigned_students || "미등록");
       byId("profile-phone").textContent = "전화번호 · " + (self.phone || "미등록");
       drawAvatar(byId("profile-avatar"),avatarStyle(self.id,self.avatar));
     }
     if (!profileDirty) {
-      for (const key of ["name", "birth_date", "phone", "assigned_students"]) profile.elements.namedItem(key).value = self?.[key] ?? "";
+      for (const key of ["name", "birth_date", "phone", "assigned_students", "assigned_grade"]) profile.elements.namedItem(key).value = self?.[key] ?? "";
       if (self) {
         const appearance = avatarStyle(self.id, self.avatar);
         for (const key of avatarKeys) profile.elements.namedItem("avatar_" + key).value = appearance[key];
@@ -304,11 +305,11 @@ export function watchWorkspace(db, user, sdk, signal) {
   profile.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!approved || !teacherId) return;
-    const { name, phone, birth_date, assigned_students } = values(profile);
+    const { name, phone, birth_date, assigned_students, assigned_grade } = values(profile);
     if (!name.trim()) return;
     try {
       await updateDoc(doc(db, "teachers", teacherId), {
-        ...(editMode === "avatar" ? { avatar: readAvatar() } : { name: name.trim(), phone: phone.trim() || null, birth_date: birth_date || null, assigned_students: assigned_students.trim() || null })
+        ...(editMode === "avatar" ? { avatar: readAvatar() } : { name: name.trim(), phone: phone.trim() || null, birth_date: birth_date || null, assigned_students: assigned_students.trim() || null, assigned_grade: assigned_grade || null })
       });
       profileDirty = false;
       editMode = null;

@@ -17,10 +17,11 @@ export function avatarStyle(id, saved = {}) {
 }
 
 export function drawAvatar(canvas, style) {
-  canvas.width = 48;
-  canvas.height = 56;
+  canvas.width = 384;
+  canvas.height = 448;
   const context = canvas.getContext("2d");
   if (!context) return;
+  context.scale(8,8);
   const color = (hex, factor) => "#" + hex.slice(1).match(/../g)
     .map((part) => Math.min(255, Math.round(parseInt(part, 16) * factor)).toString(16).padStart(2, "0")).join("");
   const point = ([x, y, z]) => [24 + (x-y)*2, 41 + x + y - z*2];

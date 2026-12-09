@@ -104,13 +104,13 @@
         <div id="general-roster"></div>
       </section>
       <section id="panel-more" class="tab-panel" role="tabpanel" aria-labelledby="tab-more" tabindex="0" hidden>
-        <h1>더보기</h1>
+        <h1>내 프로필</h1>
         
         <section id="personal" hidden>
-          <div id="profile-summary" hidden><div class="profile-hero"><canvas id="profile-avatar" aria-label="내 캐릭터"></canvas><h2 id="profile-name"></h2><button id="edit-avatar" type="button">캐릭터 수정하기</button></div><div class="profile-info"><h3>내 정보</h3><p id="profile-birth"></p><p id="profile-phone"></p><p id="profile-students"></p><button id="edit-info" type="button">개인정보 수정하기</button></div></div>
+          <div id="profile-summary" hidden><div class="profile-hero"><canvas id="profile-avatar" aria-label="내 캐릭터"></canvas><h2 id="profile-name"></h2><button id="edit-avatar" type="button">캐릭터 수정하기</button></div><div class="profile-info"><h3>내 정보</h3><p id="profile-birth"></p><p id="profile-phone"></p><p id="profile-grade"></p><p id="profile-students"></p><button id="edit-info" type="button">개인정보 수정하기</button></div></div>
           <p id="personal-status" role="status"></p>
           <form id="profile-form" class="workspace-form" hidden>
-            <div id="profile-fields"><label>담당 학생 <textarea name="assigned_students" maxlength="1000" placeholder="학생 이름을 쉼표로 구분"></textarea></label><label>이름 <input name="name" required maxlength="100"></label><label>생년월일 <input name="birth_date" type="date"></label><label>전화번호 <input name="phone" type="tel" maxlength="30"></label></div>
+            <div id="profile-fields"><label>담당반 <select name="assigned_grade"><option value="">없음</option><option value="고1">고1</option><option value="고2">고2</option><option value="고3">고3</option></select></label><label>담당 학생 <textarea name="assigned_students" maxlength="1000" placeholder="학생 이름을 쉼표로 구분"></textarea></label><label>이름 <input name="name" required maxlength="100"></label><label>생년월일 <input name="birth_date" type="date"></label><label>전화번호 <input name="phone" type="tel" maxlength="30"></label></div>
             <fieldset class="avatar-editor">
               <legend>내 캐릭터</legend>
               <div class="avatar-portrait"><canvas id="my-avatar-preview" aria-label="내 캐릭터 미리보기"></canvas></div>
@@ -139,7 +139,7 @@
         <button id="tab-schedule" type="button" role="tab" aria-controls="panel-schedule" aria-selected="false" tabindex="-1"><span aria-hidden="true">▦</span>일정</button>
         <button id="tab-materials" type="button" role="tab" aria-controls="panel-bulletin" aria-selected="false" tabindex="-1"><span aria-hidden="true">▤</span>주보</button>
         <button id="tab-teachers" type="button" role="tab" aria-controls="panel-teachers" aria-selected="false" tabindex="-1"><span aria-hidden="true">♙</span>소통</button>
-        <button id="tab-more" type="button" role="tab" aria-controls="panel-more" aria-selected="false" tabindex="-1"><span aria-hidden="true">···</span>더보기</button>
+        <button id="tab-more" type="button" role="tab" aria-controls="panel-more" aria-selected="false" tabindex="-1"><span aria-hidden="true">♙</span>내 프로필</button>
       </div>
     </section>
     <section id="admin-page" aria-labelledby="admin-title" hidden>

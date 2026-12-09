@@ -636,3 +636,4 @@ h2 { font-size:21px; } p { color:var(--ink-muted); }
 .bulletin-actions {display:grid;grid-template-columns:1fr 1fr;gap:8px;}
 
 .schedule-compose {border-bottom:1px solid #e8e5ef;padding:12px 0;} .schedule-compose summary {cursor:pointer;font-weight:700;color:#6554d9;padding:8px 0;} .schedule-compose form {margin-top:12px;} .assigned-task {list-style:none;padding:14px 0;border-bottom:1px solid #e8e5ef;} .assigned-task small {display:block;color:#777;margin-top:5px;} #task-list {padding:0;}
+.profile-hero canvas,#my-avatar-preview,#teacher-detail-avatar,.meadow-avatar canvas {image-rendering:auto!important;}

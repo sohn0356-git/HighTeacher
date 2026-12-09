@@ -208,7 +208,7 @@ service cloud.firestore {
       allow create: if isAdmin() && validTeacher(request.resource.data);
       allow update: if validTeacher(request.resource.data) && (isAdmin()
         || (profileOwner(id)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'birth_date', 'phone', 'avatar', 'assigned_students'])));
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'birth_date', 'phone', 'avatar', 'assigned_students', 'assigned_grade'])));
       allow delete: if isAdmin();
     }
   }
@@ -243,7 +243,7 @@ service cloud.firestore {
       allow create: if isAdmin() && validTeacher(request.resource.data);
       allow update: if validTeacher(request.resource.data) && (isAdmin()
         || (profileOwner(id)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'birth_date', 'phone', 'avatar', 'assigned_students'])));
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'birth_date', 'phone', 'avatar', 'assigned_students', 'assigned_grade'])));
       allow delete: if isAdmin();
     }
   }
@@ -289,7 +289,7 @@ service cloud.firestore {
       allow create: if isAdmin() && validTeacher(request.resource.data);
       allow update: if validTeacher(request.resource.data) && (isAdmin()
         || (profileOwner(id)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'birth_date', 'phone', 'avatar', 'assigned_students'])));
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'birth_date', 'phone', 'avatar', 'assigned_students', 'assigned_grade'])));
       allow delete: if isAdmin();
     }
   }
