@@ -152,6 +152,7 @@ export function watchBulletin(db, user, sdk, signal) {
     const fields = row.querySelectorAll("[data-cue-cell]");
     const timeField = fields[0], duration = fields[1];
     duration.readOnly = true;
+    duration.parentElement.classList.add("cue-duration-hidden");
     duration.setAttribute("aria-label","자동 계산된 소요 시간(분)");
     const match = timeField.value.match(/^(\d{1,2}:\d{2})\s*[~～–—-]\s*(\d{1,2}:\d{2})$/);
     const start = document.createElement("input"), end = document.createElement("input");
