@@ -720,3 +720,47 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .action-icon svg,.bottom-tabs svg{width:23px;height:23px;flex-shrink:0;} .action-label{font-size:11px;font-weight:650;white-space:normal;text-align:center;} .action-icon[hidden]{display:none!important;} .action-icon:disabled{opacity:.45;} .account-actions,.bulletin-actions,.home-shortcuts{display:flex!important;flex-wrap:wrap;align-items:center;gap:12px;} .home-shortcuts .action-icon{width:calc((100% - 24px)/3)!important;max-width:none;min-height:90px;} .workspace-form .action-icon{align-self:flex-end;} #notification-bell{background:#6754d9;color:white;border-radius:14px;} .bottom-tabs button svg{display:block;margin:auto;} .bottom-tabs button[aria-selected=true] svg{color:#6754d9;} .calendar-add{width:auto!important;display:inline-flex;align-items:center;padding:10px 14px;background:#6754d9;color:white;} .schedule-compose summary{display:inline-flex;background:#6754d9;color:white;border-radius:12px;padding:10px 14px;list-style:none;} .schedule-compose summary::-webkit-details-marker{display:none;}
 
 #profile-do-list{padding:0;list-style:none;} #profile-do-list .assigned-task{padding:12px 0;} #profile-do-list .task-heading{gap:8px;}
+
+/* Unified mobile-first interface: quiet surfaces and compact icon actions. */
+:root{--primary:#6754d9;--primary-light:#f0edff;--line:#ebe9f2;--outline-soft:#ebe9f2;--background:#faf9fd;--ink:#29263b;}
+body{background:#faf9fd;color:#29263b;}
+main{max-width:760px;margin-inline:auto;}
+.tab-panel{padding:8px 0 24px;}
+.tab-panel h1{font-size:27px;letter-spacing:-.055em;line-height:1.25;margin:8px 0 24px;}
+.tab-panel h2{font-size:18px;letter-spacing:-.035em;line-height:1.4;margin:24px 0 12px;}
+.tab-panel h3{letter-spacing:-.025em;}
+.action-icon{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;padding:0!important;border-radius:13px!important;gap:0!important;flex:none!important;}
+.action-icon svg{width:22px;height:22px;}
+.action-icon .action-label{display:none!important;}
+.action-icon:focus-visible,.calendar-add:focus-visible,.task-close:focus-visible{outline:3px solid #b8aafa;outline-offset:3px;}
+.home-shortcuts{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;justify-items:center;padding:18px 0;}
+.home-shortcuts .action-icon{width:52px!important;height:52px!important;max-width:52px!important;min-height:52px!important;}
+.account-actions,.bulletin-actions{justify-content:flex-end;gap:10px;padding-block:12px;}
+#profile-summary .profile-hero{position:relative;background:#f0edff;border:0;border-radius:24px;padding:20px;}
+#profile-summary .profile-hero #edit-avatar{position:absolute;right:12px;top:12px;}
+#profile-summary .profile-info{position:relative;padding:18px 54px 18px 0;border:0;border-bottom:1px solid var(--line);background:transparent;}
+#profile-summary #edit-info{position:absolute;right:0;top:18px;}
+#profile-summary .profile-info p{font-size:14px;line-height:1.65;margin:8px 0;}
+#panel-home #home-bulletin .home-feature-heading{background:#f0edff;border-radius:15px;min-height:48px;padding:12px 15px;}
+#panel-home #home-bulletin-date{font-size:15px;margin:0;}
+#home-bulletin-content{margin-top:20px;}
+#notice-list .notice-card{padding:16px 0;}
+#panel-home #home-notices{margin-bottom:22px;padding-bottom:20px;}
+#panel-schedule .calendar-grid{background:white;border-radius:20px;padding:10px;gap:3px;}
+#panel-schedule .calendar-grid button{min-height:42px;}
+#calendar .calendar-add{width:42px!important;height:42px;min-height:42px;padding:0!important;display:grid;place-items:center;border-radius:13px;font-size:24px;background:#6754d9;color:white;margin-left:auto;}
+#calendar ul{display:flex;flex-direction:column;gap:8px;}
+.schedule-compose{border:0;padding:6px 0;}
+.schedule-compose summary{font-size:13px;padding:8px 12px;border-radius:12px;}
+.task-close{width:36px!important;height:36px;min-height:36px;padding:0!important;background:#6754d9;color:white;border-radius:11px;font-size:19px;}
+.task-done{background:#e5f7f2;color:#176c5d;}
+.workspace-form{gap:12px;background:transparent;border:0;box-shadow:none;padding:0;}
+.workspace-form :is(input,textarea,select){border:1px solid #e6e2ef;background:white;border-radius:12px;padding:11px 12px;font-size:15px;}
+.workspace-form label{font-size:13px;font-weight:650;color:#55516a;}
+.social-message,.social-poll{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;padding:14px 0;}
+.bottom-tabs{background:#fffffff7;padding:7px 8px max(7px,env(safe-area-inset-bottom));gap:3px;}
+.bottom-tabs button{background:transparent!important;min-height:54px;font-size:10px;padding:4px 0;gap:4px;color:#77738a;}
+.bottom-tabs button svg{width:23px;height:23px;}
+.bottom-tabs button[aria-selected=true]{color:#6754d9!important;font-weight:750;}
+.bottom-tabs button[aria-selected=true] svg{background:#f0edff;border-radius:10px;box-sizing:content-box;padding:5px;margin-top:-5px;}
+@media(max-width:360px){.home-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr));}.bottom-tabs button{font-size:9px;}}

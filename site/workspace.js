@@ -101,7 +101,7 @@ export function watchWorkspace(db, user, sdk, signal) {
       });
       grid.append(button);
     }
-    const add=element("button","＋ "+selectedDate.slice(5).replace("-","월 ")+"일 할 일 추가");add.type="button";add.className="calendar-add";add.addEventListener("click",()=>{taskForm.elements.namedItem("date").value=selectedDate;taskForm.closest("details").open=true;taskForm.elements.namedItem("title").focus();});daily.append(add);
+    const add=element("button","＋");add.setAttribute("aria-label",selectedDate+" 할 일 추가");add.title=selectedDate+" 할 일 추가";add.type="button";add.className="calendar-add";add.addEventListener("click",()=>{taskForm.elements.namedItem("date").value=selectedDate;taskForm.closest("details").open=true;taskForm.elements.namedItem("title").focus();});daily.append(add);
     for (const t of visibleTasks.filter(t=>t.date===selectedDate)) daily.append(element("li",t.title+(t.done?" · Done":"")));
     for (const item of days.filter((event) => event.date === selectedDate)) {
       daily.append(element("li", [item.time,item.title,item.place].filter(Boolean).join(" · ")));
@@ -115,7 +115,7 @@ export function watchWorkspace(db, user, sdk, signal) {
     const line=task=>{
       const item=element("li");item.className="assigned-task";const head=element("div");head.className="task-heading";head.append(element("strong",task.title));
       if(task.done){const badge=element("span","Done");badge.className="task-done";head.append(badge);}
-      else if(task.assignees.includes(teacherId)){const close=element("button","완료하기");close.type="button";close.className="task-close";close.addEventListener("click",async()=>{close.disabled=true;try{if(task.occurrence)await setDoc(doc(db,"taskCompletions",task.id+"_"+task.date),{taskId:task.id,date:task.date,doneBy:user.uid,doneAt:serverTimestamp()});else await updateDoc(doc(db,"teacherTasks",task.id),{done:true,doneBy:user.uid,doneAt:serverTimestamp()});}catch{showStatus(calendarStatus,"완료 처리하지 못했어요. 접근 권한을 확인해 주세요.");byId("profile-do-status").textContent="완료 처리하지 못했어요.";close.disabled=false;}});head.append(close);}
+      else if(task.assignees.includes(teacherId)){const close=element("button","✓");close.setAttribute("aria-label","완료하기");close.title="완료하기";close.type="button";close.className="task-close";close.addEventListener("click",async()=>{close.disabled=true;try{if(task.occurrence)await setDoc(doc(db,"taskCompletions",task.id+"_"+task.date),{taskId:task.id,date:task.date,doneBy:user.uid,doneAt:serverTimestamp()});else await updateDoc(doc(db,"teacherTasks",task.id),{done:true,doneBy:user.uid,doneAt:serverTimestamp()});}catch{showStatus(calendarStatus,"완료 처리하지 못했어요. 접근 권한을 확인해 주세요.");byId("profile-do-status").textContent="완료 처리하지 못했어요.";close.disabled=false;}});head.append(close);}
       item.append(head,element("small",task.date+" · "+task.assignees.map(id=>names.get(id)||"교사").join(" · ")));if(task.detail)item.append(element("p",task.detail));return item;
     };
     taskList.replaceChildren();let previous="";
