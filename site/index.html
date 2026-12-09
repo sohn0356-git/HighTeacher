@@ -67,7 +67,7 @@
           <label>회의 · 행사명 <input name="title" maxlength="120" required placeholder="예: 교사 정기회의"></label><label>시작 시간 <input name="time" type="time"></label>
           <label>장소 <input name="place" maxlength="120"></label>
           <button type="submit" class="action-icon" aria-label="일정 추가" title="일정 추가"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
-        </form></details><h2>다가오는 할 일</h2><details class="schedule-compose"><summary aria-label="할 일 추가" title="할 일 추가"><span aria-hidden="true">＋</span> 할 일</summary><form id="task-form" class="workspace-form" hidden>
+        </form></details><h2>다가오는 할 일</h2><dialog id="task-dialog" aria-labelledby="task-dialog-title"><div class="task-dialog-head"><h2 id="task-dialog-title">할 일 추가</h2><button id="task-dialog-close" type="button" aria-label="닫기">×</button></div><form id="task-form" class="workspace-form" hidden>
           <label>할 일 <input name="title" maxlength="120" required></label>
           <label>날짜 <input name="date" type="date" required></label>
           <div id="task-mentions" class="mention-field">
@@ -79,7 +79,7 @@
           </div>
           <label>반복 <select name="repeat"><option value="none">반복 없음</option><option value="daily">매일</option><option value="weekly">매주</option><option value="monthly">매달</option></select></label><label>내용 <textarea name="detail" maxlength="1000"></textarea></label>
           <button type="submit" class="action-icon" aria-label="할 일 등록" title="할 일 등록"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></button>
-        </form></details>
+        </form></dialog>
         <ul id="task-list"></ul><section id="polls"><h2>일정 협의</h2><p id="poll-status" role="status">승인된 교사 계정으로 참여할 수 있어요.</p><div id="poll-list"></div><form id="poll-form" class="workspace-form" hidden><label>협의 제목<input name="title" required maxlength="120" placeholder="예: 교사 모임 날짜"></label><label>후보 날짜 1<input type="date" name="first" required></label><label>후보 날짜 2<input type="date" name="second" required></label><button type="submit" class="action-icon" aria-label="일정 투표 만들기" title="일정 투표 만들기"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button></form></section>
         
         <p id="calendar-status" role="status">승인된 교사 계정으로 일정과 할 일을 열 수 있습니다.</p>
@@ -90,7 +90,7 @@
         <div id="general-roster"></div>
       </section>
       <section id="panel-more" class="tab-panel" role="tabpanel" aria-labelledby="tab-more" tabindex="0" hidden>
-        <h1>내 프로필</h1>
+        <div class="profile-topline"><h1>내 프로필</h1><div class="profile-top-actions"><button id="open-admin" type="button" hidden class="action-icon" aria-label="관리자 페이지" title="관리자 페이지"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-8 9-8 9s-8-4-8-9V7zM9 12l2 2 4-4"/></svg></button><button id="logout" type="button" hidden class="action-icon" aria-label="로그아웃" title="로그아웃"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg></button></div></div>
         
         <section id="personal" hidden>
           <div id="profile-summary" hidden><div class="profile-hero"><canvas id="profile-avatar" aria-label="내 캐릭터"></canvas><h2 id="profile-name"></h2><button id="edit-avatar" type="button" class="action-icon" aria-label="캐릭터 수정하기" title="캐릭터 수정하기"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 16 12-12 4 4L8 20H4zM14 6l4 4"/></svg></button></div><div class="profile-info"><h3>내 정보</h3><p id="profile-birth"></p><p id="profile-phone"></p><p id="profile-grade"></p><p id="profile-students"></p><button id="edit-info" type="button" class="action-icon" aria-label="개인정보 수정하기" title="개인정보 수정하기"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 16 12-12 4 4L8 20H4zM14 6l4 4"/></svg></button></div></div>
@@ -116,8 +116,8 @@
         </section>
         <div class="account-actions">
           <button id="back-to-login" type="button" hidden class="action-icon" aria-label="로그인으로 돌아가기" title="로그인으로 돌아가기"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 5-7 7 7 7M5 12h15"/></svg></button>
-          <button id="open-admin" type="button" hidden class="action-icon" aria-label="관리자 페이지" title="관리자 페이지"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M5 5l14 14M19 5 5 19"/></svg></button>
-          <button id="logout" type="button" hidden class="action-icon" aria-label="로그아웃" title="로그아웃"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg></button>
+          
+          
         </div><p id="home-status" role="status"></p>
       </section>
       <div class="bottom-tabs" role="tablist" aria-label="교사 공간 메뉴">

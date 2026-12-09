@@ -37,7 +37,12 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
   const grid = element("div");
   grid.className = "calendar-grid";
   const daily = element("ul");
-  byId("calendar").replaceChildren(month, grid, daily);
+  const calendarHead=element("div");calendarHead.className="calendar-head";const addTask=element("button","＋");addTask.type="button";addTask.className="calendar-add";addTask.setAttribute("aria-label","할 일 추가");addTask.title="할 일 추가";calendarHead.append(month,addTask);byId("calendar").replaceChildren(calendarHead,grid,daily);
+  const taskDialog=byId("task-dialog");
+  function openTask(date){if(!approved)return;taskForm.elements.namedItem("date").value=date;if(!taskDialog.open)taskDialog.showModal();taskForm.elements.namedItem("title").focus();}
+  addTask.addEventListener("click",()=>openTask(selectedDate),{signal});
+  byId("task-dialog-close").addEventListener("click",()=>taskDialog.close(),{signal});
+  taskDialog.addEventListener("click",e=>{if(e.target===taskDialog){const rect=taskDialog.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)taskDialog.close();}},{signal});
   const bulletinStatus = byId("bulletin-status");
   let approved = false;
   let admin = false;
@@ -98,11 +103,10 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
         eventForm.elements.namedItem("date").value = key;
         taskForm.elements.namedItem("date").value = key;
         renderCalendar();
-        grid.querySelector('[aria-pressed="true"]')?.focus();
+        openTask(key);
       });
       grid.append(button);
     }
-    const add=element("button","＋");add.setAttribute("aria-label",selectedDate+" 할 일 추가");add.title=selectedDate+" 할 일 추가";add.type="button";add.className="calendar-add";add.addEventListener("click",()=>{taskForm.elements.namedItem("date").value=selectedDate;taskForm.closest("details").open=true;taskForm.elements.namedItem("title").focus();});daily.append(add);
     for (const t of visibleTasks.filter(t=>t.date===selectedDate)) daily.append(element("li",t.title+(t.done?" · Done":"")));
     for (const item of days.filter((event) => event.date === selectedDate)) {
       daily.append(element("li", [item.time,item.title,item.place].filter(Boolean).join(" · ")));
@@ -276,7 +280,7 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
     if (approved !== allowed) {
       approved = allowed;
       eventForm.hidden = taskForm.hidden = !approved;
-      month.disabled = !approved;
+      month.disabled = !approved;addTask.disabled=!approved;if(!approved&&taskDialog.open)taskDialog.close();
       bulletin.setEnabled(approved && admin);
       notices.setAccess(approved);
       social.setAccess(approved, teacherId);
@@ -352,7 +356,7 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
         await addDoc(collection(db, path), fields);
         if (!signal.aborted) {
           form.reset();
-          if (form === taskForm) mentions.clear();
+          if (form === taskForm) {mentions.clear();taskDialog.close();}
           form.elements.namedItem("date").value = selectedDate;
           showStatus(calendarStatus, "저장했습니다.");
         }
@@ -361,7 +365,7 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
     }, { signal });
   }
 
-  month.disabled = true;
+  month.disabled = true;addTask.disabled=true;
   byId("bulletin-date").disabled = true;
   calendarStatus.textContent = "승인된 교사 계정으로 일정과 할 일을 열 수 있습니다.";
   return {
@@ -395,7 +399,7 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
       stopRequests?.();
       summary.hidden = true;
       personal.hidden = profile.hidden = eventForm.hidden = taskForm.hidden = true;
-      month.disabled = true;
+      month.disabled = true;addTask.disabled=true;if(taskDialog.open)taskDialog.close();
       month.value = seoulToday().slice(0, 7);
       for (const form of [profile, eventForm, taskForm]) form.reset();
       avatarPreview.width = avatarPreview.width;
