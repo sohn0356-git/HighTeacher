@@ -685,3 +685,5 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .bulletin-editor-table tr td.cue-duration-hidden, .bulletin-editor-table tr.cue-open td.cue-duration-hidden, td.cue-duration-hidden {display:none!important;}
 
 .cue-overview .cue-chevron{transform:rotate(0deg);font-size:22px;line-height:1;} .cue-overview[aria-expanded="true"] .cue-chevron{transform:rotate(90deg);}
+
+.avatar-rotatable{touch-action:none;cursor:grab;user-select:none;} .avatar-rotatable:active{cursor:grabbing;} .avatar-rotatable:focus-visible{outline:2px solid var(--primary);outline-offset:4px;}

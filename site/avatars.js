@@ -16,7 +16,20 @@ export function avatarStyle(id, saved = {}) {
   }));
 }
 
-export function drawAvatar(canvas, style) {
+const rotationState = new WeakMap();
+export function drawAvatar(canvas, style, angle) {
+  let state=rotationState.get(canvas);
+  if(!state){state={angle:0,style};rotationState.set(canvas,state);
+    if(canvas.id && /profile|teacher-detail/.test(canvas.id)){
+      canvas.classList.add("avatar-rotatable");canvas.tabIndex=0;canvas.setAttribute("aria-label","캐릭터 회전: 좌우로 드래그하거나 방향키 사용");
+      let pointer=null,last=0;
+      canvas.addEventListener("pointerdown",e=>{pointer=e.pointerId;last=e.clientX;canvas.setPointerCapture(pointer);});
+      canvas.addEventListener("pointermove",e=>{if(e.pointerId!==pointer)return;state.angle+=(e.clientX-last)*.025;last=e.clientX;drawAvatar(canvas,state.style,state.angle);});
+      const stop=e=>{if(e.pointerId===pointer)pointer=null;};canvas.addEventListener("pointerup",stop);canvas.addEventListener("pointercancel",stop);canvas.addEventListener("lostpointercapture",stop);
+      canvas.addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight"].includes(e.key))return;e.preventDefault();state.angle+=(e.key==="ArrowRight"?1:-1)*Math.PI/12;drawAvatar(canvas,state.style,state.angle);});
+    }
+  }
+  state.style=style;angle=angle??state.angle;state.angle=angle;
   canvas.width = 384;
   canvas.height = 448;
   const context = canvas.getContext("2d");
@@ -24,19 +37,22 @@ export function drawAvatar(canvas, style) {
   context.scale(8,8);
   const color = (hex, factor) => "#" + hex.slice(1).match(/../g)
     .map((part) => Math.min(255, Math.round(parseInt(part, 16) * factor)).toString(16).padStart(2, "0")).join("");
-  const point = ([x, y, z]) => [24 + (x-y)*2, 41 + x + y - z*2];
-  function face(vertices, paint) {
-    context.fillStyle = paint;
-    context.beginPath();
-    vertices.map(point).forEach(([x,y], i) => i ? context.lineTo(x,y) : context.moveTo(x,y));
-    context.closePath();
-    context.fill();
+  const c=Math.cos(angle),sn=Math.sin(angle), faces=[];
+  const rotate=([x,y,z])=>[x*c-y*sn,x*sn+y*c,z];
+  const point = v => {const [x,y,z]=rotate(v);return [24+(x-y)*2,41+x+y-z*2];};
+  const depth=v=>{const [x,y,z]=rotate(v);return x+y+z*.9;};
+  function face(vertices,paint,normal=null){
+    if(!normal){const horizontal=vertices.every(v=>v[2]===vertices[0][2]);normal=horizontal?[0,0,1]:[0,1,0];}
+    const n=rotate(normal);if(n[0]+n[1]+n[2]<=.00001)return;
+    faces.push({vertices,paint,depth:vertices.reduce((sum,v)=>sum+depth(v),0)/vertices.length});
   }
-  function box(x, y, z, w, d, h, shade) {
-    const X = x+w, Y = y+d, Z = z+h;
-    face([[x,Y,z],[X,Y,z],[X,Y,Z],[x,Y,Z]], shade);
-    face([[X,y,z],[X,Y,z],[X,Y,Z],[X,y,Z]], color(shade,.73));
-    face([[x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z]], color(shade,1.16));
+  function box(x,y,z,w,d,h,shade){
+    const X=x+w,Y=y+d,Z=z+h;
+    face([[x,Y,z],[X,Y,z],[X,Y,Z],[x,Y,Z]],shade,[0,1,0]);
+    face([[X,y,z],[X,Y,z],[X,Y,Z],[X,y,Z]],color(shade,.73),[1,0,0]);
+    face([[x,y,z],[x,Y,z],[x,Y,Z],[x,y,Z]],color(shade,.8),[-1,0,0]);
+    face([[x,y,z],[X,y,z],[X,y,Z],[x,y,Z]],color(shade,.85),[0,-1,0]);
+    face([[x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z]],color(shade,1.16),[0,0,1]);
   }
   const skin = options.skin[style.skin];
   const hair = options.hair[style.hair];
@@ -95,6 +111,8 @@ export function drawAvatar(canvas, style) {
     face([[-.75,4.3,13.18],[.4,4.3,13.18],[.4,4.3,13.42],[-.75,4.3,13.42]],frame);
   }
   face([[-.8,4.24,11.5],[.35,4.24,11.5],[.35,4.24,11.9],[-.8,4.24,11.9]], "#9d5859");
+  faces.sort((a,b)=>a.depth-b.depth);
+  for(const f of faces){context.fillStyle=f.paint;context.beginPath();f.vertices.map(point).forEach(([x,y],i)=>i?context.lineTo(x,y):context.moveTo(x,y));context.closePath();context.fill();}
 }
 
 export function createTeacherMeadow() {
