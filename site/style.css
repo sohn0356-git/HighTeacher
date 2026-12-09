@@ -689,3 +689,8 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .avatar-rotatable{touch-action:none;cursor:grab;user-select:none;} .avatar-rotatable:active{cursor:grabbing;} .avatar-rotatable:focus-visible{outline:2px solid var(--primary);outline-offset:4px;}
 
 .home-topline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;} .home-topline h1{margin:0;} #notification-bell{position:relative;width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;border:0;background:transparent;color:var(--primary);border-radius:50%;} #notification-dot{position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:#36b8a0;} #notification-status{font-size:12px;color:var(--muted);} #home-bulletin-date{font-weight:700;color:var(--primary);}
+
+/* Separate the home notice feed from the weekly bulletin without nested cards. */
+#panel-home #home-notices{margin-bottom:28px;padding-bottom:24px;border-bottom:1px solid var(--line,#e8e5ef);}
+#panel-home #home-bulletin{margin-top:0;padding-top:8px;}
+#panel-home #home-bulletin-date{font-size:18px;font-weight:750;margin:0 0 12px;}
