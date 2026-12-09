@@ -154,15 +154,15 @@ export function createTeacherMeadow() {
   let selected;
   let sourceButton;
   let actors = new Map();let stories=new Map();let whisperSelf=null;const whisper=document.getElementById("teacher-whisper");document.addEventListener("teacher-whisper-access",e=>{whisperSelf=e.detail;whisper.hidden=!whisperSelf||!selected||selected===whisperSelf;});whisper.addEventListener("click",()=>{const id=selected;dialog.close();document.dispatchEvent(new CustomEvent("teacher-story",{detail:id}));});
-  let socialStates=new Map(),socialReactions=[];
+  let socialStates=new Map(),socialReactions=[],presence=new Map(),profileActivity=new Map();
   const stateBox=document.getElementById("teacher-social-state"),actions=document.getElementById("teacher-social-actions"),moodForm=document.getElementById("teacher-mood-form"),socialStatus=document.getElementById("teacher-social-status");
   function refreshSocial(){const state=socialStates.get(selected);stateBox.replaceChildren();if(state?.mood){const p=document.createElement("p");p.textContent=state.mood;stateBox.append(p);}if(state?.prayer){const p=document.createElement("p");p.textContent="🙏 "+state.prayer;stateBox.append(p);}const counts=socialReactions.filter(x=>x.recipientId===selected);if(counts.length){const p=document.createElement("p");p.textContent="♡ "+counts.filter(x=>x.kind==="cheer").length+" · 🙏 "+counts.filter(x=>x.kind==="pray").length;stateBox.append(p);}actions.hidden=!whisperSelf||!selected||selected===whisperSelf;moodForm.hidden=!whisperSelf||selected!==whisperSelf;document.getElementById("teacher-pray").disabled=!state?.prayer;}
-  document.addEventListener("teacher-social-data",e=>{socialStates=e.detail.states;socialReactions=e.detail.reactions;for(const actor of actors.values())updateStory(actor);if(dialog.open)refreshSocial();});
+  document.addEventListener("teacher-social-data",e=>{socialStates=e.detail.states;socialReactions=e.detail.reactions;presence=e.detail.presence||new Map();profileActivity=e.detail.profileActivity||new Map();for(const actor of actors.values())updateStory(actor);if(dialog.open)refreshSocial();});
   document.addEventListener("teacher-social-result",e=>{socialStatus.textContent=e.detail;});
   for(const [id,kind] of [["teacher-cheer","cheer"],["teacher-pray","pray"]])document.getElementById(id).addEventListener("click",()=>document.dispatchEvent(new CustomEvent("teacher-social-react",{detail:{recipientId:selected,kind}})));
   moodForm.addEventListener("submit",e=>{e.preventDefault();document.dispatchEvent(new CustomEvent("teacher-social-mood",{detail:{mood:moodForm.elements.mood.value,prayer:moodForm.elements.prayer.value.trim()}}));});
   dialog.addEventListener("click",e=>{if(e.target!==dialog)return;const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close();});
-  function updateStory(actor){const state=socialStates.get(actor.teacher.id);const body=[state?.mood,state?.prayer?"🙏":"",stories.get(actor.teacher.id)].filter(Boolean).join(" · ");actor.bubble.hidden=!body;actor.bubble.textContent=body||"";}
+  function updateStory(actor){const now=Date.now(),id=actor.teacher.id,seen=presence.get(id)?.seenAt?.toMillis?.()||0,changed=Math.max(profileActivity.get(id)?.updatedAt?.toMillis?.()||0,socialStates.get(id)?.updatedAt?.toMillis?.()||0);actor.online.hidden=!(seen>0&&now-seen<90000);actor.fresh.hidden=!(changed>0&&now-changed<86400000);const state=socialStates.get(actor.teacher.id);const body=[state?.mood,state?.prayer?"🙏":"",stories.get(actor.teacher.id)].filter(Boolean).join(" · ");actor.bubble.hidden=!body;actor.bubble.textContent=body||"";}
   document.addEventListener("teacher-stories",e=>{stories=e.detail;for(const actor of actors.values())updateStory(actor);});
 
   function showTeacher(teacher) {
@@ -219,8 +219,8 @@ export function createTeacherMeadow() {
         canvas.setAttribute("aria-hidden", "true");
         const label = document.createElement("span");
         button.append(canvas, label);
-        const bubble=document.createElement("button");bubble.type="button";bubble.className="teacher-story-bubble";bubble.hidden=true;bubble.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("teacher-story",{detail:teacher.id})));const tile=document.createElement("div");tile.className="teacher-story-tile";tile.append(bubble,button);
-        actor = { button, canvas, label, teacher,bubble,tile };
+        const bubble=document.createElement("button");bubble.type="button";bubble.className="teacher-story-bubble";bubble.hidden=true;bubble.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("teacher-story",{detail:teacher.id})));const tile=document.createElement("div");tile.className="teacher-story-tile";const online=document.createElement("span");online.className="avatar-online";online.hidden=true;online.title="최근 접속 중";const fresh=document.createElement("span");fresh.className="avatar-fresh";fresh.hidden=true;fresh.textContent="✦";fresh.title="최근 24시간 내 수정";button.append(online,fresh);tile.append(bubble,button);
+        actor = { button, canvas, label, teacher,bubble,tile,online,fresh };
         button.addEventListener("click", () => {
           selected = actor.teacher.id;
           sourceButton = button;

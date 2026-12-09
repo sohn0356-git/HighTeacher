@@ -161,6 +161,14 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
+    match /teacherPresence/{id} {
+      allow read: if approvedTeacher();
+      allow create, update: if profileOwner(id) && request.resource.data.keys().hasOnly(['teacherId','seenAt']) && request.resource.data.teacherId == id && request.resource.data.seenAt == request.time;
+    }
+    match /teacherProfileActivity/{id} {
+      allow read: if approvedTeacher();
+      allow create, update: if profileOwner(id) && request.resource.data.keys().hasOnly(['teacherId','updatedAt']) && request.resource.data.teacherId == id && request.resource.data.updatedAt == request.time;
+    }
     match /teacherSocialStates/{id} {
       allow read: if approvedTeacher();
       allow create, update: if profileOwner(id)

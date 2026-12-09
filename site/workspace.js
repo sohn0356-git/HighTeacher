@@ -347,6 +347,7 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
       await updateDoc(doc(db, "teachers", teacherId), {
         ...(editMode === "avatar" ? { avatar: readAvatar() } : { name: name.trim(), phone: phone.trim() || null, birth_date: birth_date || null, assigned_students: assigned_students.trim() || null, assigned_grade: assigned_grade || null })
       });
+      document.dispatchEvent(new CustomEvent("teacher-profile-changed"));
       profileDirty = false;
       editMode = null;if(editorDialog.open)editorDialog.close();
       renderRoster();
@@ -571,8 +572,12 @@ function watchSocial(db,user,sdk,signal) {
   const chatStatus=byId("community-status"), pollStatus=byId("poll-status");
   let ownTeacherId; let active=false, stops=[], voteStops=[], roster=[], messages=[], polls=[];
   const name=id=>roster.find(t=>t.id===id)?.name || "교사";
-  let socialStates=new Map(),socialReactions=[];
-  const publishSocial=()=>document.dispatchEvent(new CustomEvent("teacher-social-data",{detail:{states:socialStates,reactions:socialReactions}}));
+  let socialStates=new Map(),socialReactions=[],presence=new Map(),presenceTimer;
+  const heartbeat=()=>{if(active&&ownTeacherId&&!signal.aborted&&document.visibilityState==="visible")setDoc(doc(db,"teacherPresence",ownTeacherId),{teacherId:ownTeacherId,seenAt:serverTimestamp()}).catch(()=>{});};
+  document.addEventListener("visibilitychange",heartbeat,{signal});signal.addEventListener("abort",()=>clearInterval(presenceTimer),{once:true});
+  document.addEventListener("teacher-profile-changed",()=>{if(active&&ownTeacherId)setDoc(doc(db,"teacherProfileActivity",ownTeacherId),{teacherId:ownTeacherId,updatedAt:serverTimestamp()}).catch(()=>{});},{signal});
+  let profileActivity=new Map();
+  const publishSocial=()=>document.dispatchEvent(new CustomEvent("teacher-social-data",{detail:{states:socialStates,reactions:socialReactions,presence,profileActivity}}));
   const socialResult=message=>document.dispatchEvent(new CustomEvent("teacher-social-result",{detail:message}));
   document.addEventListener("teacher-social-mood",async e=>{if(!active||!ownTeacherId)return;try{await setDoc(doc(db,"teacherSocialStates",ownTeacherId),{...e.detail,teacherId:ownTeacherId,updatedAt:serverTimestamp()});socialResult("저장했어요.");}catch{socialResult("저장하지 못했어요. 접근 권한을 확인해 주세요.");}},{signal});
   document.addEventListener("teacher-social-react",async e=>{if(!active||!ownTeacherId||e.detail.recipientId===ownTeacherId)return;try{const {recipientId,kind}=e.detail;await setDoc(doc(db,"teacherSocialReactions",ownTeacherId+"_"+recipientId+"_"+kind+"_"+seoulToday()),{recipientId,kind,teacherId:ownTeacherId,date:seoulToday(),createdAt:serverTimestamp()});socialResult(kind==="cheer"?"♡ 응원을 보냈어요!":"🙏 기도하는 마음을 전했어요.");}catch{socialResult("전송하지 못했어요. 접근 권한을 확인해 주세요.");}},{signal});
@@ -632,8 +637,11 @@ function watchSocial(db,user,sdk,signal) {
       stops.splice(0).forEach(fn=>fn());voteStops.splice(0).forEach(fn=>fn());
       chat.hidden=poll.hidden=!value;add.disabled=!value;if(!value&&dialog.open)dialog.close();messages=[];polls=[];if(!value&&chatDialog.open)chatDialog.close();renderChat();feed.replaceChildren();list.replaceChildren();chat.reset();poll.reset();
       chatStatus.textContent=pollStatus.textContent=value?"불러오는 중…":"승인된 교사 계정으로 참여할 수 있어요.";
-      socialStates=new Map();socialReactions=[];publishSocial();
+      clearInterval(presenceTimer);presence=new Map();profileActivity=new Map();socialStates=new Map();socialReactions=[];publishSocial();
       if(!value)return;
+      heartbeat();presenceTimer=setInterval(()=>{heartbeat();publishSocial();},30000);
+      stops.push(onSnapshot(collection(db,"teacherPresence"),snap=>{presence=new Map(snap.docs.map(d=>[d.id,d.data()]));publishSocial();},()=>{}));
+      stops.push(onSnapshot(collection(db,"teacherProfileActivity"),snap=>{profileActivity=new Map(snap.docs.map(d=>[d.id,d.data()]));publishSocial();},()=>{}));
       stops.push(onSnapshot(collection(db,"teacherSocialStates"),snap=>{socialStates=new Map(snap.docs.map(d=>[d.id,d.data()]));publishSocial();},()=>{}));
       stops.push(onSnapshot(query(collection(db,"teacherSocialReactions"),where("date","==",seoulToday())),snap=>{socialReactions=snap.docs.map(d=>d.data());publishSocial();},()=>{}));
       stops.push(onSnapshot(query(collection(db,"teacherWhispers"),where("participants","array-contains",ownTeacherId)),snap=>{if(!active||signal.aborted)return;messages=snap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));chatStatus.textContent="";renderChat();},()=>{chatStatus.textContent="귓속말 접근 권한을 확인해 주세요.";}));
