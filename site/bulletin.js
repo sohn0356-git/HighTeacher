@@ -120,15 +120,6 @@ export function watchBulletin(db, user, sdk, signal) {
   const inputs = (name) => form.elements.namedItem(name);
   date.value = weekOf(seoulToday()).sunday;
 
-  function fillTeacherSelect(select, selected) {
-    select.replaceChildren(new Option("교사 연결", ""));
-    for (const teacher of teachers) select.add(new Option(teacher.name, teacher.id));
-    if (selected && !teachers.some(({ id }) => id === selected)) {
-      select.add(new Option("기존 담당자", selected));
-    }
-    select.value = selected;
-  }
-
   function addRow(values = columns.map(() => ""), teacherId = "") {
     if (rows.children.length >= 24) return;
     const row = document.createElement("tr");
@@ -147,15 +138,15 @@ export function watchBulletin(db, user, sdk, signal) {
       input.value = values[i] ?? "";
       cell.append(input);
       if (i === 4) {
-        const select = document.createElement("select");
-        select.setAttribute("aria-label", "명단에서 담당 교사 선택");
-        fillTeacherSelect(select, teacherId);
-        select.addEventListener("change", () => {
-          const teacher = teachers.find(({ id }) => id === select.value);
-          if (teacher) input.value = teacher.name;
-          refreshOverview(); markDirty(true);
-        });
-        cell.append(select);
+        const linked=document.createElement("input");linked.type="hidden";linked.dataset.teacherLink="";linked.value=teacherId;
+        input.placeholder="담당자 이름 검색";input.autocomplete="off";
+        const suggestions=document.createElement("div");suggestions.className="bulletin-teacher-suggestions";suggestions.hidden=true;
+        function search(){const q=input.value.trim().toLowerCase();suggestions.replaceChildren();if(!q){suggestions.hidden=true;return;}for(const teacher of teachers.filter(t=>t.name.toLowerCase().includes(q)).slice(0,8)){const button=document.createElement("button");button.type="button";button.textContent=teacher.name;button.addEventListener("pointerdown",e=>e.preventDefault());button.addEventListener("click",()=>{input.value=teacher.name;linked.value=teacher.id;suggestions.hidden=true;refreshOverview();markDirty(true);});suggestions.append(button);}suggestions.hidden=!suggestions.children.length;}
+        input.addEventListener("input",()=>{linked.value="";search();});
+        input.addEventListener("focus",search);
+        input.addEventListener("blur",()=>{suggestions.hidden=true;});
+        input.addEventListener("keydown",e=>{if(e.key==="Escape")suggestions.hidden=true;if(e.key==="Enter"&&!suggestions.hidden){e.preventDefault();suggestions.firstElementChild?.click();}});
+        cell.append(linked,suggestions);
       }
     });
     const remove = document.createElement("button");
@@ -233,7 +224,7 @@ export function watchBulletin(db, user, sdk, signal) {
     data.place = [inputs("service_start").value+" ~ "+inputs("service_end").value, data.place].join(" / ");
     data.rows = Array.from(rows.querySelectorAll("tr"), (row) => ({
       cells: Array.from(row.querySelectorAll("[data-cue-cell]"), (input) => input.value.trim()),
-      teacherId: row.querySelector("select").value
+      teacherId: row.querySelector("[data-teacher-link]").value
     })).filter(({ cells, teacherId }) => teacherId || cells.some(Boolean));
     return data;
   }
@@ -310,7 +301,7 @@ export function watchBulletin(db, user, sdk, signal) {
     setEnabled,
     setRoster(value) {
       teachers = value;
-      for (const select of rows.querySelectorAll("select")) fillTeacherSelect(select, select.value);
+
     }
   };
 }
