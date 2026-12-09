@@ -43,6 +43,9 @@ export function watchWorkspace(db, user, sdk, signal) {
   let teacherId;
   let days = [];
   let tasks = [];
+  let completions = [];
+  const profileDo=byId("profile-do-list");
+  function occurrences(from,to){const result=[];const done=new Set(completions.map(x=>x.id));for(const t of tasks){if(!t.repeat||t.repeat==="none"){if(t.date>=from&&t.date<=to)result.push(t);continue;}for(let d=new Date(from+"T00:00:00Z");d.toISOString().slice(0,10)<=to;d.setUTCDate(d.getUTCDate()+1)){const date=d.toISOString().slice(0,10);if(date<t.date)continue;const start=new Date(t.date+"T00:00:00Z");const delta=Math.round((d-start)/86400000);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();if(t.repeat==="daily"||(t.repeat==="weekly"&&delta%7===0)||(t.repeat==="monthly"&&d.getUTCDate()===Math.min(start.getUTCDate(),last)))result.push({...t,date,occurrence:true,done:done.has(t.id+"_"+date)});}}return result;}
   let teachers = [];
   let requests = [];
   let cues = [];
@@ -80,11 +83,12 @@ export function watchWorkspace(db, user, sdk, signal) {
     const year = start.getUTCFullYear(), index = start.getUTCMonth();
     const count = new Date(Date.UTC(year, index + 1, 0)).getUTCDate();
     for (let i = 0; i < start.getUTCDay(); i++) grid.append(element("span"));
+    const visibleTasks=occurrences(month.value+"-01",month.value+"-"+String(count).padStart(2,"0"));
     for (let day = 1; day <= count; day++) {
       const key = month.value + "-" + String(day).padStart(2, "0");
       const hasEvents = days.some((event) => event.date === key);
-      const hasTasks = tasks.some(task=>task.date===key);
-      const button = element("button");button.append(element("span",day));const dots=element("span");dots.className="calendar-dots";if(hasEvents){const d=element("i");d.className="event-dot";dots.append(d);}if(hasTasks){const d=element("i");d.className=tasks.some(t=>t.date===key&&!t.done)?"task-dot":"done-dot";dots.append(d);}button.append(dots);if(key===seoulToday())button.classList.add("calendar-today");
+      const hasTasks = visibleTasks.some(task=>task.date===key);
+      const button = element("button");button.append(element("span",day));const dots=element("span");dots.className="calendar-dots";if(hasEvents){const d=element("i");d.className="event-dot";dots.append(d);}if(hasTasks){const d=element("i");d.className=visibleTasks.some(t=>t.date===key&&!t.done)?"task-dot":"done-dot";dots.append(d);}button.append(dots);if(key===seoulToday())button.classList.add("calendar-today");
       button.type = "button";
       button.setAttribute("aria-label", key + (hasEvents ? " 일정 있음" : ""));
       button.setAttribute("aria-pressed", String(selectedDate === key));
@@ -98,7 +102,7 @@ export function watchWorkspace(db, user, sdk, signal) {
       grid.append(button);
     }
     const add=element("button","＋ "+selectedDate.slice(5).replace("-","월 ")+"일 할 일 추가");add.type="button";add.className="calendar-add";add.addEventListener("click",()=>{taskForm.elements.namedItem("date").value=selectedDate;taskForm.closest("details").open=true;taskForm.elements.namedItem("title").focus();});daily.append(add);
-    for (const t of tasks.filter(t=>t.date===selectedDate)) daily.append(element("li",t.title+(t.done?" · Done":"")));
+    for (const t of visibleTasks.filter(t=>t.date===selectedDate)) daily.append(element("li",t.title+(t.done?" · Done":"")));
     for (const item of days.filter((event) => event.date === selectedDate)) {
       daily.append(element("li", [item.time,item.title,item.place].filter(Boolean).join(" · ")));
     }
@@ -106,18 +110,19 @@ export function watchWorkspace(db, user, sdk, signal) {
 
   function renderTasks() {
     renderCalendar();
-    const sorted = [...tasks].filter(t=>t.date>=seoulToday()).sort((a,b)=>a.date.localeCompare(b.date));
+    const today=seoulToday();const end=new Date(today+"T00:00:00Z");end.setUTCDate(end.getUTCDate()+90);const horizon=end.toISOString().slice(0,10);const sorted=[...occurrences(today,horizon),...tasks.filter(t=>(!t.repeat||t.repeat==="none")&&t.date>horizon)].sort((a,b)=>a.date.localeCompare(b.date));
     const names=new Map(teachers.map(t=>[t.id,t.name]));
     const line=task=>{
       const item=element("li");item.className="assigned-task";const head=element("div");head.className="task-heading";head.append(element("strong",task.title));
       if(task.done){const badge=element("span","Done");badge.className="task-done";head.append(badge);}
-      else if(task.assignees.includes(teacherId)){const close=element("button","완료하기");close.type="button";close.className="task-close";close.addEventListener("click",async()=>{close.disabled=true;try{await updateDoc(doc(db,"teacherTasks",task.id),{done:true,doneBy:user.uid,doneAt:serverTimestamp()});}catch{showStatus(calendarStatus,"완료 처리하지 못했어요. 접근 권한을 확인해 주세요.");close.disabled=false;}});head.append(close);}
-      item.append(head,element("small",task.assignees.map(id=>names.get(id)||"교사").join(" · ")));if(task.detail)item.append(element("p",task.detail));return item;
+      else if(task.assignees.includes(teacherId)){const close=element("button","완료하기");close.type="button";close.className="task-close";close.addEventListener("click",async()=>{close.disabled=true;try{if(task.occurrence)await setDoc(doc(db,"taskCompletions",task.id+"_"+task.date),{taskId:task.id,date:task.date,doneBy:user.uid,doneAt:serverTimestamp()});else await updateDoc(doc(db,"teacherTasks",task.id),{done:true,doneBy:user.uid,doneAt:serverTimestamp()});}catch{showStatus(calendarStatus,"완료 처리하지 못했어요. 접근 권한을 확인해 주세요.");byId("profile-do-status").textContent="완료 처리하지 못했어요.";close.disabled=false;}});head.append(close);}
+      item.append(head,element("small",task.date+" · "+task.assignees.map(id=>names.get(id)||"교사").join(" · ")));if(task.detail)item.append(element("p",task.detail));return item;
     };
     taskList.replaceChildren();let previous="";
     for(const task of sorted){if(task.date!==previous){const date=element("li",new Intl.DateTimeFormat("ko-KR",{month:"long",day:"numeric",weekday:"short",timeZone:"UTC"}).format(new Date(task.date+"T00:00:00Z")));date.className="task-date";taskList.append(date);previous=task.date;}taskList.append(line(task));}
     if(!sorted.length)taskList.append(element("li","다가오는 할 일이 없어요."));
     myTasks.replaceChildren(...sorted.filter(t=>t.assignees.includes(teacherId)).map(line));
+    profileDo.replaceChildren(...sorted.filter(t=>t.assignees.includes(teacherId)).map(line));if(!profileDo.children.length)profileDo.append(element("li","배정된 할 일이 없어요."));
     if(teacherId&&!myTasks.children.length)myTasks.append(element("li","함께할 일이 없어요."));
   }
 
@@ -278,13 +283,14 @@ export function watchWorkspace(db, user, sdk, signal) {
         taskForm.elements.namedItem("date").value = selectedDate;
         listeners = [
           readCollection("calendarEvents", (items) => { days = items; renderCalendar(); }, calendarStatus),
-          readCollection("teacherTasks", (items) => { tasks = items; renderTasks(); }, calendarStatus)
+          readCollection("teacherTasks", (items) => { tasks = items; renderTasks(); }, calendarStatus),
+          readCollection("taskCompletions", (items) => { completions = items; renderTasks(); }, calendarStatus)
         ];
         refreshHomeBulletin();
       } else {
         listeners.splice(0).forEach((stop) => stop());
         days = [];
-        tasks = [];
+        tasks = []; completions=[];
         clearHomeBulletin();
         renderHomeBulletin(bulletinTemplate(), weekOf(seoulToday()).sunday, "기본 주보 템플릿");
       }
@@ -331,6 +337,7 @@ export function watchWorkspace(db, user, sdk, signal) {
       if (path === "calendarEvents") { fields.place = data.get("place").trim(); fields.time = data.get("time") || ""; }
       else {
         fields.detail = data.get("detail").trim();
+        fields.repeat=data.get("repeat")||"none";
         fields.assignees = mentions.selectedIds();
         if (!fields.assignees.length) {
           calendarStatus.textContent = "담당 교사를 한 명 이상 선택해 주세요.";
@@ -390,7 +397,7 @@ export function watchWorkspace(db, user, sdk, signal) {
       month.value = seoulToday().slice(0, 7);
       for (const form of [profile, eventForm, taskForm]) form.reset();
       avatarPreview.width = avatarPreview.width;
-      for (const node of [grid, daily, taskList, myCues, myTasks, signupList, signupStatus, calendarStatus,
+      for (const node of [grid, daily, taskList, myCues, myTasks, profileDo, signupList, signupStatus, calendarStatus,
         personalStatus, byId("my-role")]) node.replaceChildren();
       byId("calendar").replaceChildren();
     }

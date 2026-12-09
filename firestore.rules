@@ -198,11 +198,58 @@ service cloud.firestore {
         && shortText(request.resource.data.get('time',''), 5);
     }
 
+    match /taskCompletions/{id} {
+      allow read: if approvedTeacher();
+      allow create: if approvedTeacher()
+        && request.resource.data.keys().hasOnly(['taskId','date','doneBy','doneAt'])
+        && request.resource.data.taskId is string && request.resource.data.date is string
+        && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}
+      allow read: if approvedTeacher();
+      allow create: if approvedTeacher()
+        && request.resource.data.keys().hasOnly(['title', 'date', 'owner', 'createdAt', 'detail', 'assignees', 'repeat'])
+        && dated(request.resource.data) && shortText(request.resource.data.detail, 1000)
+        && request.resource.data.get("repeat","none") in ["none","daily","weekly","monthly"]
+        && request.resource.data.assignees is list && request.resource.data.assignees.size() >= 1
+        && request.resource.data.assignees.size() <= 100;
+      allow update: if approvedTeacher()
+        && get(/databases/$(database)/documents/teacherAccess/$(request.auth.uid)).data.teacherId in resource.data.assignees
+        && resource.data.get('done', false) == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done','doneBy','doneAt'])
+        && request.resource.data.done == true && request.resource.data.doneBy == request.auth.uid
+        && request.resource.data.doneAt == request.time;
+    }
+
+    match /teacherAccess/{uid} {
+      allow get: if sameAccount(uid) || isAdmin();
+      allow create: if validLink(uid) && request.resource.data.role == 'teacher';
+      allow update: if validLink(uid) && resource.data.get('teacherId', '') == ''
+        && request.resource.data.role == resource.data.role;
+
+    }
+
+    match /teachers/{id} {
+      allow read: if hasRole(['teacher', 'admin']);
+      allow create: if isAdmin() && validTeacher(request.resource.data);
+      allow update: if validTeacher(request.resource.data) && (isAdmin()
+        || (profileOwner(id)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'birth_date', 'phone', 'avatar', 'assigned_students', 'assigned_grade'])));
+      allow delete: if isAdmin();
+    }
+  }
+}
+)
+        && id == request.resource.data.taskId + "_" + request.resource.data.date
+        && get(/databases/$(database)/documents/teacherTasks/$(request.resource.data.taskId)).data.get('repeat','none') in ['daily','weekly','monthly']
+        && request.resource.data.date >= get(/databases/$(database)/documents/teacherTasks/$(request.resource.data.taskId)).data.date
+        && get(/databases/$(database)/documents/teacherAccess/$(request.auth.uid)).data.teacherId in get(/databases/$(database)/documents/teacherTasks/$(request.resource.data.taskId)).data.assignees
+        && request.resource.data.doneBy == request.auth.uid && request.resource.data.doneAt == request.time;
+    }
     match /teacherTasks/{id} {
       allow read: if approvedTeacher();
       allow create: if approvedTeacher()
-        && request.resource.data.keys().hasOnly(['title', 'date', 'owner', 'createdAt', 'detail', 'assignees'])
+        && request.resource.data.keys().hasOnly(['title', 'date', 'owner', 'createdAt', 'detail', 'assignees', 'repeat'])
         && dated(request.resource.data) && shortText(request.resource.data.detail, 1000)
+        && request.resource.data.get("repeat","none") in ["none","daily","weekly","monthly"]
         && request.resource.data.assignees is list && request.resource.data.assignees.size() >= 1
         && request.resource.data.assignees.size() <= 100;
       allow update: if approvedTeacher()
