@@ -86,6 +86,7 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
     }, () => showStatus(errorNode, "데이터를 불러오지 못했습니다. 접근 권한을 확인해 주세요."));
   }
 
+  let lastCalendarTap=null;
   function renderCalendar() {
     const start = new Date(month.value + "-01T00:00:00Z");
     grid.replaceChildren(...["일","월","화","수","목","금","토"].map((day) => element("span", day)));
@@ -104,14 +105,17 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
       button.setAttribute("aria-label", key + (hasEvents ? " 일정 있음" : ""));
       button.setAttribute("aria-pressed", String(selectedDate === key));
       button.addEventListener("click", () => {
+        const repeatTap=lastCalendarTap===key && selectedDate===key;
+        lastCalendarTap=key;
         selectedDate = key;
         eventForm.elements.namedItem("date").value = key;
         taskForm.elements.namedItem("date").value = key;
         renderCalendar();
-        openTask(key);
+        if(repeatTap){lastCalendarTap=null;openTask(key);}
       });
       grid.append(button);
     }
+    if(selectedDate && selectedDate.startsWith(month.value)){const heading=element("li",selectedDate+" 일정");heading.className="calendar-day-heading";daily.append(heading);if(!visibleTasks.some(t=>t.date===selectedDate)&&!days.some(t=>t.date===selectedDate))daily.append(element("li","등록된 일정이 없어요."));}
     for (const t of visibleTasks.filter(t=>t.date===selectedDate)){const li=element("li");li.dataset.taskState=stateOf(t);li.append(element("strong",t.title),document.createTextNode(" · "+taskStates[stateOf(t)]));daily.append(li);}
     for (const item of days.filter((event) => event.date === selectedDate)) {
       daily.append(element("li", [item.time,item.title,item.place].filter(Boolean).join(" · ")));

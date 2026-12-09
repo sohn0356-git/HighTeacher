@@ -68,10 +68,10 @@
           <label>날짜 <input name="date" type="date" required></label>
           <div id="task-mentions" class="mention-field">
             <div class="assignee-head"><label for="task-mention-input">담당 교사</label><button type="button" id="task-select-all">전체 선택</button></div>
-            <div id="task-mention-chips"></div>
             <input id="task-mention-input" type="text" placeholder="이름으로 검색하거나 눌러 선택" autocomplete="off"
               role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="task-mention-options">
             <ul id="task-mention-options" role="listbox" hidden></ul>
+            <div id="task-mention-chips" aria-label="선택된 담당 교사"></div>
           </div>
           <label>반복 <select name="repeat"><option value="none">반복 없음</option><option value="daily">매일</option><option value="weekly">매주</option><option value="monthly">매달</option></select></label><label>내용 <textarea name="detail" maxlength="1000"></textarea></label>
           <button type="submit" class="task-submit">추가하기</button>
