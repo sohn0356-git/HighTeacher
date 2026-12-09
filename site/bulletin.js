@@ -149,8 +149,30 @@ export function watchBulletin(db, user, sdk, signal) {
     remove.textContent = "삭제";
     remove.addEventListener("click", () => { row.remove(); markDirty(true); });
     row.insertCell().append(remove);
+    const fields = row.querySelectorAll("[data-cue-cell]");
+    const timeField = fields[0], duration = fields[1];
+    duration.readOnly = true;
+    duration.setAttribute("aria-label","자동 계산된 소요 시간(분)");
+    const match = timeField.value.match(/^(\d{1,2}:\d{2})\s*[~～–—-]\s*(\d{1,2}:\d{2})$/);
+    const start = document.createElement("input"), end = document.createElement("input");
+    start.type = end.type = "time";
+    start.setAttribute("aria-label","시작 시간"); end.setAttribute("aria-label","종료 시간");
+    const normalize = value => value ? value.padStart(5,"0") : "";
+    start.value = normalize(match?.[1]); end.value = normalize(match?.[2]);
+    timeField.hidden = true;
+    timeField.parentElement.append(start,end);
+    function calculate(){
+      const minutes = value => { const [h,m] = value.split(":").map(Number); return h*60+m; };
+      if(start.value && end.value){
+        timeField.value = start.value+" ~ "+end.value;
+        const delta = minutes(end.value)-minutes(start.value);
+        duration.value = String((delta+1440)%1440);
+      } else { timeField.value = start.value || end.value || ""; duration.value = ""; }
+      refreshOverview();
+    }
+    start.addEventListener("input",calculate); end.addEventListener("input",calculate);
     row.addEventListener("input",refreshOverview);
-    refreshOverview();
+    if(match) calculate(); else refreshOverview();
     rows.append(row);
     return row;
   }
@@ -210,7 +232,7 @@ export function watchBulletin(db, user, sdk, signal) {
     if (!row) return;
     markDirty(true);
     row.classList.add("cue-open"); row.querySelector(".cue-overview").setAttribute("aria-expanded","true");
-    row.querySelector("[data-cue-cell]").focus();
+    row.querySelector('input[type="time"]').focus();
   }, { signal });
   byId("bulletin-export").addEventListener("click", () => exportPng(readForm(), dateKey), { signal });
   form.addEventListener("submit", async (event) => {
