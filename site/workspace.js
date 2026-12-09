@@ -353,6 +353,11 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
       showStatus(personalStatus, "저장했습니다.");
     } catch { showStatus(personalStatus, "내 정보를 저장하지 못했습니다."); }
   }, { signal });
+  function clearTaskError(node){node.removeAttribute("aria-invalid");node.parentElement.querySelector(":scope > .task-field-error")?.remove();}
+  function taskError(node,message){clearTaskError(node);node.setAttribute("aria-invalid","true");const error=element("small",message);error.className="task-field-error";error.setAttribute("role","alert");node.parentElement.append(error);}
+  taskForm.addEventListener("input",e=>{if(e.target.hasAttribute("aria-invalid"))clearTaskError(e.target);},{signal});
+  taskForm.addEventListener("click",()=>{if(mentions.selectedIds().length)clearTaskError(byId("task-mention-input"));},{signal});
+  taskDialog.addEventListener("close",()=>{taskForm.querySelectorAll("[aria-invalid]").forEach(clearTaskError);},{signal});
   for (const [form, path] of [[eventForm, "calendarEvents"], [taskForm, "teacherTasks"]]) {
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -360,6 +365,14 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
       const data = new FormData(form);
       const fields = { title: data.get("title").trim(), date: data.get("date"),
         owner: user.uid, createdAt: serverTimestamp() };
+      if(form===taskForm){
+        taskForm.querySelectorAll("[aria-invalid]").forEach(clearTaskError);
+        const invalid=[];
+        if(!fields.title)invalid.push([form.elements.title,"할 일 이름을 입력해 주세요."]);
+        if(!fields.date)invalid.push([form.elements.date,"날짜를 선택해 주세요."]);
+        if(!mentions.selectedIds().length)invalid.push([byId("task-mention-input"),"담당 교사를 한 명 이상 선택해 주세요."]);
+        if(invalid.length){invalid.forEach(([node,message])=>taskError(node,message));invalid[0][0].focus();return;}
+      }
       if (!fields.title || !fields.date) return;
       if (path === "calendarEvents") { fields.place = data.get("place").trim(); fields.time = data.get("time") || ""; }
       else {
