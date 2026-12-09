@@ -58,13 +58,18 @@ export function drawAvatar(canvas, style, angle) {
   const skin = options.skin[style.skin];
   const hair = options.hair[style.hair];
   const shirt = options.outfit[style.outfit];
-  face([[-5,-2,0],[3,-2,0],[3,7,0],[-5,7,0]], "#386c4660");
+  // Soft contact shadow, independent of the rotating character geometry.
+  context.save();context.translate(22,44);context.scale(1,.34);
+  const shadow=context.createRadialGradient(0,0,0,0,0,11);
+  shadow.addColorStop(0,"rgba(40,32,60,.19)");shadow.addColorStop(1,"rgba(40,32,60,0)");
+  context.fillStyle=shadow;context.beginPath();context.arc(0,0,11,0,Math.PI*2);context.fill();context.restore();
   for (const x of [-3, 0]) {
-    box(x, 0, 0, 2.5, 3.5, 1.5, "#26353f");
+    box(x, -.1, 0, 2.5, 3.6, 1.15, "#303345");
+    box(x+.1,.1,1.15,2.3,3.1,.35,"#45485a");
     box(x, 0, 1.5, 2.5, 3, 3, "#45566a");
   }
-  box(-4.7, -.4, 5, 2, 2.5, 4, shirt);
-  box(-4.7, -.4, 3.8, 2, 2.4, 1.4, skin);
+  box(-4.4, -.3, 5.5, 1.8, 2.3, 3.8, shirt);
+  box(-4.3, -.2, 4.1, 1.6, 2.1, 1.5, skin);
   box(-3, -.8, 4, 5.6, 4, 6.5, shirt);
   if (style.clothing === 1) {
     face([[-1.2,3.24,10],[.9,3.24,10],[-.25,3.24,8.5]], "#fff1d4");
@@ -79,9 +84,12 @@ export function drawAvatar(canvas, style, angle) {
     face([[-1.75,3.29,9.8],[-.2,3.29,8.3],[1.45,3.29,9.8],[.96,3.29,9.8],[-.2,3.29,8.7],[-1.3,3.29,9.8]], metal);
     box(-.5,3.2,7.8,.65,.25,.65,metal);
   }
-  box(2.5, -.4, 5, 2, 2.5, 4, shirt);
-  box(2.5, -.4, 3.8, 2, 2.4, 1.4, skin);
-  box(-3.6, -1.8, 10, 7, 6, 6, skin);
+  box(2.5, -.3, 5.5, 1.8, 2.3, 3.8, shirt);
+  box(2.6, -.2, 4.1, 1.6, 2.1, 1.5, skin);
+  box(-3.6, -1.8, 10.4, 7, 6, 5.6, skin);
+  box(-3.1,-1.5,10,6,5.4,.5,skin);
+  box(-3.9,.2,11.6,.5,1.5,1.6,skin);
+  box(3.3,.2,11.6,.5,1.5,1.6,skin);
   box(-4, -2.1, 15, 7.8, 6.5, 2.5, hair);
   box(2.7, -1.9, 11.5, 1.1, 3.4, 3.5, hair);
   box(-3.9, 3.6, 13.5, 1.5, 1, 1.7, hair);
