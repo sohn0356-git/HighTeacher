@@ -112,7 +112,7 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
       });
       grid.append(button);
     }
-    for (const t of visibleTasks.filter(t=>t.date===selectedDate)) daily.append(element("li",t.title+" · "+taskStates[stateOf(t)]));
+    for (const t of visibleTasks.filter(t=>t.date===selectedDate)){const li=element("li");li.dataset.taskState=stateOf(t);li.append(element("strong",t.title),document.createTextNode(" · "+taskStates[stateOf(t)]));daily.append(li);}
     for (const item of days.filter((event) => event.date === selectedDate)) {
       daily.append(element("li", [item.time,item.title,item.place].filter(Boolean).join(" · ")));
     }
@@ -125,6 +125,7 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
     const line=task=>{
       const item=element("li");item.className="assigned-task";const head=element("div");head.className="task-heading";head.append(element("strong",task.title));
       const current=stateOf(task);
+      item.dataset.taskState=current;
       if(task.assignees.includes(teacherId)){
         const picker=element("select");picker.className="task-state";picker.dataset.state=current;picker.setAttribute("aria-label",task.title+" 상태");
         for(const [value,label] of Object.entries(taskStates)){const opt=element("option",label);opt.value=value;picker.append(opt);}picker.value=current;

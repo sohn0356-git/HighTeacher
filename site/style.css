@@ -801,3 +801,5 @@ body>#update-banner:not([hidden]){position:fixed!important;inset:max(12px,env(sa
 #header-actions #notification-bell,#header-actions #open-admin,#header-actions #logout{display:none!important;}
 body:has(#panel-home:not([hidden])):not(:has(#admin-page:not([hidden]))) #header-actions #notification-bell:not([hidden]){display:grid!important;}
 body:has(#panel-more:not([hidden])):not(:has(#admin-page:not([hidden]))) #header-actions #open-admin:not([hidden]),body:has(#panel-more:not([hidden])):not(:has(#admin-page:not([hidden]))) #header-actions #logout:not([hidden]){display:inline-flex!important;}
+
+[data-task-state="done"] > .task-heading > strong,[data-task-state="canceled"] > .task-heading > strong,[data-task-state="done"] > strong,[data-task-state="canceled"] > strong{text-decoration:line-through;text-decoration-thickness:1.5px;color:var(--muted,#77738a);}
