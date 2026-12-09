@@ -48,7 +48,7 @@
               <p id="home-bulletin-date"></p>
               <h2 id="home-bulletin-title">돌아오는 주일 주보</h2>
             </div>
-            <button type="button" data-open-tab="bulletin">주보 탭</button>
+            <button type="button" data-open-tab="materials">주보 탭</button>
           </div>
           <p id="home-bulletin-status">교사 계정으로 로그인하면 주보를 볼 수 있습니다.</p>
           <div id="home-bulletin-content"></div>
@@ -68,7 +68,7 @@
           <label>장소 <input name="place" maxlength="120"></label>
           <button type="submit">일정 추가</button>
         </form>
-        <h2>할 일</h2>
+        <section id="polls"><h2>일정 협의</h2><p id="poll-status" role="status">승인된 교사 계정으로 참여할 수 있어요.</p><div id="poll-list"></div><form id="poll-form" class="workspace-form" hidden><label>협의 제목<input name="title" required maxlength="120" placeholder="예: 교사 모임 날짜"></label><label>후보 날짜 1<input type="date" name="first" required></label><label>후보 날짜 2<input type="date" name="second" required></label><button type="submit">일정 투표 만들기</button></form></section><h2>할 일</h2>
         <form id="task-form" class="workspace-form" hidden>
           <label>할 일 <input name="title" maxlength="120" required></label>
           <label>마감일 <input name="date" type="date" required></label>
@@ -85,7 +85,7 @@
         <ul id="task-list"></ul>
         <p id="calendar-status" role="status">승인된 교사 계정으로 일정과 할 일을 열 수 있습니다.</p>
       </section>
-      <section id="panel-bulletin" class="tab-panel" role="tabpanel" aria-labelledby="tab-bulletin" tabindex="0" hidden>
+      <section id="panel-bulletin" class="tab-panel" role="tabpanel" aria-labelledby="tab-materials" tabindex="0" hidden>
         <h1>주보</h1>
         <label>예배 날짜 <input id="bulletin-date" type="date"></label>
         <p id="bulletin-status" role="status">승인된 교사 계정으로 주보를 열 수 있습니다.</p>
@@ -105,11 +105,11 @@
         </form>
       </section>
       <section id="panel-teachers" class="tab-panel" role="tabpanel" aria-labelledby="tab-teachers" tabindex="0" hidden>
-        <p id="guest-roster" hidden>교사 명단은 로그인 후 볼 수 있습니다.</p>
+        <h1>우리 교사들</h1><section id="community"><h2>이야기 나누기</h2><p id="community-status" role="status">승인된 교사 계정으로 참여할 수 있어요.</p><div id="community-feed"></div><form id="community-form" class="workspace-form" hidden><label>메시지<textarea name="body" required maxlength="1000" rows="2" placeholder="선생님들과 이야기를 나눠보세요"></textarea></label><button type="submit">보내기</button></form></section><h2>교사 캐릭터</h2><p id="guest-roster" hidden>교사 명단은 로그인 후 볼 수 있습니다.</p>
         <div id="general-roster"></div>
       </section>
       <section id="panel-more" class="tab-panel" role="tabpanel" aria-labelledby="tab-more" tabindex="0" hidden>
-        <h1>더보기</h1>
+        <h1>내 정보</h1>
         <div class="account-actions">
           <button id="back-to-login" type="button" hidden>로그인으로 돌아가기</button>
           <button id="open-admin" type="button" hidden>관리자 페이지</button>
@@ -145,8 +145,8 @@
         <button id="tab-home" type="button" role="tab" aria-controls="panel-home" aria-selected="true"><span aria-hidden="true">⌂</span>홈</button>
         <button id="tab-schedule" type="button" role="tab" aria-controls="panel-schedule" aria-selected="false" tabindex="-1"><span aria-hidden="true">▦</span>일정</button>
         <button id="tab-materials" type="button" role="tab" aria-controls="panel-bulletin" aria-selected="false" tabindex="-1"><span aria-hidden="true">▤</span>주보</button>
-        <button id="tab-teachers" type="button" role="tab" aria-controls="panel-teachers" aria-selected="false" tabindex="-1"><span aria-hidden="true">♙</span>교사</button>
-        <button id="tab-more" type="button" role="tab" aria-controls="panel-more" aria-selected="false" tabindex="-1"><span aria-hidden="true">···</span>더보기</button>
+        <button id="tab-teachers" type="button" role="tab" aria-controls="panel-teachers" aria-selected="false" tabindex="-1"><span aria-hidden="true">♙</span>소통</button>
+        <button id="tab-more" type="button" role="tab" aria-controls="panel-more" aria-selected="false" tabindex="-1"><span aria-hidden="true">···</span>내 정보</button>
       </div>
     </section>
     <section id="admin-page" aria-labelledby="admin-title" hidden>

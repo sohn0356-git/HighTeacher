@@ -27,6 +27,7 @@ export function watchWorkspace(db, user, sdk, signal) {
   const calendarStatus = byId("calendar-status");
   const bulletin = watchBulletin(db, user, sdk, signal);
   const notices = watchNotices(db, user.uid, sdk, signal);
+  const social = watchSocial(db, user, sdk, signal);
   const month = element("input");
   month.type = "month";
   month.className = "calendar-month";
@@ -247,6 +248,7 @@ export function watchWorkspace(db, user, sdk, signal) {
       month.disabled = !approved;
       bulletin.setEnabled(approved);
       notices.setAccess(approved);
+      social.setAccess(approved, teacherId);
       if (approved) {
         eventForm.elements.namedItem("date").value = selectedDate;
         taskForm.elements.namedItem("date").value = selectedDate;
@@ -331,7 +333,7 @@ export function watchWorkspace(db, user, sdk, signal) {
       setAccess(access, confirmed);
       if (approved) calendarStatus.textContent = "";
     },
-    setRoster(value) { teachers = value; bulletin.setRoster(value); renderRoster(); },
+    setRoster(value) { teachers = value; social.setRoster(value); bulletin.setRoster(value); renderRoster(); },
     setAdmin(value) {
       admin = value;
       notices.setAdmin(value);
@@ -347,6 +349,7 @@ export function watchWorkspace(db, user, sdk, signal) {
     stop() {
       bulletin.setEnabled(false);
       notices.stop();
+      social.setAccess(false);
       clearHomeBulletin();
       window.clearInterval(weekClock);
       mentions.clear();
@@ -479,5 +482,79 @@ function createMentionPicker(signal) {
     },
     selectedIds: () => [...selected],
     clear() { selected.clear(); input.value = ""; close(); renderChips(); }
+  };
+}
+
+function watchSocial(db,user,sdk,signal) {
+  const {collection,doc,onSnapshot,addDoc,setDoc,serverTimestamp,query,orderBy,limit}=sdk;
+  const feed=byId("community-feed"), list=byId("poll-list"), chat=byId("community-form"), poll=byId("poll-form");
+  const chatStatus=byId("community-status"), pollStatus=byId("poll-status");
+  let ownTeacherId; let active=false, stops=[], voteStops=[], roster=[], messages=[], polls=[];
+  const name=id=>roster.find(t=>t.id===id)?.name || "교사";
+  function renderChat(){
+    feed.replaceChildren();
+    for(const m of messages){
+      const item=element("article"); item.className="social-message";
+      item.append(element("strong",name(m.teacherId)),element("p",m.body));
+      feed.append(item);
+    }
+  }
+  function renderPolls(){
+    voteStops.splice(0).forEach(fn=>fn()); list.replaceChildren();
+    for(const p of polls){
+      const item=element("article"); item.className="social-poll";
+      item.append(element("h3",p.title));
+      const choices=element("div"); choices.className="poll-choices"; item.append(choices); list.append(item);
+      const buttons=p.options.map((date,i)=>{
+        const b=element("button",date); b.type="button"; b.setAttribute("aria-pressed","false");
+        b.addEventListener("click",async()=>{
+          if(!active)return;
+          try{await setDoc(doc(db,"schedulePolls",p.id,"votes",user.uid),{choice:i});}
+          catch{pollStatus.textContent="투표를 저장하지 못했어요.";}
+        },{signal}); choices.append(b); return b;
+      });
+      voteStops.push(onSnapshot(collection(db,"schedulePolls",p.id,"votes"),snap=>{
+        if(!active||signal.aborted)return;
+        buttons.forEach((b,i)=>{
+          b.textContent=p.options[i]+" · "+snap.docs.filter(v=>v.data().choice===i).length+"명";
+          b.setAttribute("aria-pressed",String(snap.docs.some(v=>v.id===user.uid&&v.data().choice===i)));
+        });
+      },()=>{if(active)pollStatus.textContent="투표 권한을 확인해 주세요.";}));
+    }
+  }
+  async function submit(form,status,action){
+    if(!active)return;
+    const button=form.querySelector("button"); button.disabled=true;
+    try{await action(new FormData(form)); if(active){form.reset();status.textContent="";}}
+    catch{if(active)status.textContent="저장하지 못했어요. 접근 권한을 확인해 주세요.";}
+    finally{button.disabled=false;}
+  }
+  chat.addEventListener("submit",e=>{e.preventDefault();submit(chat,chatStatus,data=>{
+    const body=data.get("body").trim(); if(!body)throw Error("empty");
+    return addDoc(collection(db,"teacherMessages"),{body,teacherId:ownTeacherId,author:user.uid,createdAt:serverTimestamp()});
+  });},{signal});
+  poll.addEventListener("submit",e=>{e.preventDefault();submit(poll,pollStatus,data=>{
+    const title=data.get("title").trim(), options=[data.get("first"),data.get("second")];
+    if(!title||options[0]===options[1])throw Error("invalid");
+    return addDoc(collection(db,"schedulePolls"),{title,options,author:user.uid,createdAt:serverTimestamp()});
+  });},{signal});
+  return {
+    setRoster(value){roster=value;renderChat();},
+    setAccess(value,id){
+      ownTeacherId=id;
+      if(active===value)return; active=value;
+      stops.splice(0).forEach(fn=>fn());voteStops.splice(0).forEach(fn=>fn());
+      chat.hidden=poll.hidden=!value;messages=[];polls=[];feed.replaceChildren();list.replaceChildren();chat.reset();poll.reset();
+      chatStatus.textContent=pollStatus.textContent=value?"불러오는 중…":"승인된 교사 계정으로 참여할 수 있어요.";
+      if(!value)return;
+      for(const [path,status,callback] of [
+        ["teacherMessages",chatStatus,items=>{messages=items;renderChat();}],
+        ["schedulePolls",pollStatus,items=>{polls=items;renderPolls();}]
+      ]) stops.push(onSnapshot(query(collection(db,path),orderBy("createdAt","desc"),limit(50)),snap=>{
+        if(!active||signal.aborted)return;
+        status.textContent=snap.empty?"아직 등록된 내용이 없어요.":"";
+        callback(snap.docs.map(d=>({...d.data(),id:d.id})));
+      },()=>{if(active)status.textContent="서비스 접근 권한을 확인해 주세요.";}));
+    }
   };
 }

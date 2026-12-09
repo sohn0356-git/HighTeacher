@@ -156,6 +156,103 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
+    match /teacherMessages/{id} {
+      allow read: if approvedTeacher();
+      allow create: if approvedTeacher()
+        && request.resource.data.keys().hasOnly(['body','teacherId','author','createdAt'])
+        && shortText(request.resource.data.body,1000) && request.resource.data.body.size()>0
+        && profileOwner(request.resource.data.teacherId)
+        && request.resource.data.author == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+    }
+    match /schedulePolls/{id} {
+      allow read: if approvedTeacher();
+      allow create: if approvedTeacher()
+        && request.resource.data.keys().hasOnly(['title','options','author','createdAt'])
+        && shortText(request.resource.data.title,120) && request.resource.data.title.size()>0
+        && request.resource.data.options is list && request.resource.data.options.size()==2
+        && request.resource.data.options[0] is string && request.resource.data.options[1] is string
+        && request.resource.data.options[0].matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}
+      allow read: if approvedTeacher();
+      allow create: if approvedTeacher()
+        && request.resource.data.keys().hasOnly(['title', 'date', 'owner', 'createdAt', 'place'])
+        && dated(request.resource.data) && shortText(request.resource.data.place, 120);
+    }
+
+    match /teacherTasks/{id} {
+      allow read: if approvedTeacher();
+      allow create: if approvedTeacher()
+        && request.resource.data.keys().hasOnly(['title', 'date', 'owner', 'createdAt', 'detail', 'assignees'])
+        && dated(request.resource.data) && shortText(request.resource.data.detail, 1000)
+        && request.resource.data.assignees is list && request.resource.data.assignees.size() >= 1
+        && request.resource.data.assignees.size() <= 100;
+    }
+
+    match /teacherAccess/{uid} {
+      allow get: if sameAccount(uid) || isAdmin();
+      allow create: if validLink(uid) && request.resource.data.role == 'teacher';
+      allow update: if validLink(uid) && resource.data.get('teacherId', '') == ''
+        && request.resource.data.role == resource.data.role;
+
+    }
+
+    match /teachers/{id} {
+      allow read: if hasRole(['teacher', 'admin']);
+      allow create: if isAdmin() && validTeacher(request.resource.data);
+      allow update: if validTeacher(request.resource.data) && (isAdmin()
+        || (profileOwner(id)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'birth_date', 'phone', 'avatar'])));
+      allow delete: if isAdmin();
+    }
+  }
+}
+)
+        && request.resource.data.options[1].matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}
+      allow read: if approvedTeacher();
+      allow create: if approvedTeacher()
+        && request.resource.data.keys().hasOnly(['title', 'date', 'owner', 'createdAt', 'place'])
+        && dated(request.resource.data) && shortText(request.resource.data.place, 120);
+    }
+
+    match /teacherTasks/{id} {
+      allow read: if approvedTeacher();
+      allow create: if approvedTeacher()
+        && request.resource.data.keys().hasOnly(['title', 'date', 'owner', 'createdAt', 'detail', 'assignees'])
+        && dated(request.resource.data) && shortText(request.resource.data.detail, 1000)
+        && request.resource.data.assignees is list && request.resource.data.assignees.size() >= 1
+        && request.resource.data.assignees.size() <= 100;
+    }
+
+    match /teacherAccess/{uid} {
+      allow get: if sameAccount(uid) || isAdmin();
+      allow create: if validLink(uid) && request.resource.data.role == 'teacher';
+      allow update: if validLink(uid) && resource.data.get('teacherId', '') == ''
+        && request.resource.data.role == resource.data.role;
+
+    }
+
+    match /teachers/{id} {
+      allow read: if hasRole(['teacher', 'admin']);
+      allow create: if isAdmin() && validTeacher(request.resource.data);
+      allow update: if validTeacher(request.resource.data) && (isAdmin()
+        || (profileOwner(id)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'birth_date', 'phone', 'avatar'])));
+      allow delete: if isAdmin();
+    }
+  }
+}
+)
+        && request.resource.data.options[0]!=request.resource.data.options[1]
+        && request.resource.data.author == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      match /votes/{uid} {
+        allow read: if approvedTeacher();
+        allow create, update: if approvedTeacher() && sameAccount(uid)
+          && exists(/databases/$(database)/documents/schedulePolls/$(id))
+          && request.resource.data.keys().hasOnly(['choice'])
+          && request.resource.data.choice in [0,1];
+      }
+    }
     match /calendarEvents/{id} {
       allow read: if approvedTeacher();
       allow create: if approvedTeacher()

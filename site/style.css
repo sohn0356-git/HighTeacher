@@ -597,3 +597,13 @@ h2 { font-size:21px; } p { color:var(--ink-muted); }
  :is(#bulletin-form,#home-bulletin-content) .bulletin-table tbody tr { padding:16px 0; border:0; border-bottom:1px solid var(--outline-soft); border-radius:0; background:transparent; }
 }
 [hidden] { display:none !important; }
+
+#community,#polls { margin:28px 0; padding:0; }
+.social-message,.social-poll { padding:16px 0; border-bottom:1px solid var(--outline-soft); }
+.social-message p { margin:6px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+.social-poll h3 { margin:0 0 12px; }
+.poll-choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.poll-choices button { background:#f4f3fa; color:var(--ink); font-size:13px; }
+.poll-choices button[aria-pressed=true] { background:var(--accent-strong); color:white; }
+#community-feed { max-height:55vh; overflow:auto; }
+#community-form textarea { min-height:72px; }
