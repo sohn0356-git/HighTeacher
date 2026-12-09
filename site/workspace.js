@@ -134,11 +134,12 @@ export function watchWorkspace(db, user, sdk, signal) {
     if (self && approved) {
       byId("profile-name").textContent = self.name;
       byId("profile-birth").textContent = "생년월일 · " + (self.birth_date || "미등록");
+      byId("profile-students").textContent = "담당 학생 · " + (self.assigned_students || "미등록");
       byId("profile-phone").textContent = "전화번호 · " + (self.phone || "미등록");
       drawAvatar(byId("profile-avatar"),avatarStyle(self.id,self.avatar));
     }
     if (!profileDirty) {
-      for (const key of ["name", "birth_date", "phone"]) profile.elements.namedItem(key).value = self?.[key] ?? "";
+      for (const key of ["name", "birth_date", "phone", "assigned_students"]) profile.elements.namedItem(key).value = self?.[key] ?? "";
       if (self) {
         const appearance = avatarStyle(self.id, self.avatar);
         for (const key of avatarKeys) profile.elements.namedItem("avatar_" + key).value = appearance[key];
@@ -146,7 +147,7 @@ export function watchWorkspace(db, user, sdk, signal) {
       }
     }
     byId("my-role").textContent = self
-      ? [self.role === "admin" ? "관리자" : "교사", self.assigned_grade, self.assigned_class !== self.assigned_grade ? self.assigned_class : null].filter(Boolean).join(" · ")
+      ? [self.role === "admin" ? "관리자" : "교사", self.assigned_grade, null].filter(Boolean).join(" · ")
       : "";
     renderTasks();
     myCues.replaceChildren(...cues.filter((row) => teacherId && row?.teacherId === teacherId)
@@ -303,11 +304,11 @@ export function watchWorkspace(db, user, sdk, signal) {
   profile.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!approved || !teacherId) return;
-    const { name, phone, birth_date } = values(profile);
+    const { name, phone, birth_date, assigned_students } = values(profile);
     if (!name.trim()) return;
     try {
       await updateDoc(doc(db, "teachers", teacherId), {
-        ...(editMode === "avatar" ? { avatar: readAvatar() } : { name: name.trim(), phone: phone.trim() || null, birth_date: birth_date || null })
+        ...(editMode === "avatar" ? { avatar: readAvatar() } : { name: name.trim(), phone: phone.trim() || null, birth_date: birth_date || null, assigned_students: assigned_students.trim() || null })
       });
       profileDirty = false;
       editMode = null;

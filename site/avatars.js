@@ -112,7 +112,7 @@ export function createTeacherMeadow() {
     const fields = [
       ["역할", teacher.role === "admin" ? "관리자" : "교사"],
       ["담당 학년", teacher.assigned_grade ?? (/^고[123]$/.test(teacher.assigned_class ?? "") ? teacher.assigned_class : null)],
-      ["담당반", teacher.assigned_class], ["생년월일", teacher.birth_date], ["전화번호", teacher.phone]
+      ["담당 학생", teacher.assigned_students], ["생년월일", teacher.birth_date], ["전화번호", teacher.phone]
     ];
     info.replaceChildren();
     for (const [label, value] of fields) {

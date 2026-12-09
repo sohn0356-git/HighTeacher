@@ -9,14 +9,14 @@ export function seoulToday() {
 }
 
 export function bulletinTemplate(previous) {
+  const defaults = [["10:30","10분","예배 준비"],["10:40","5분","예배의 부름"],["10:45","15분","찬양"],["11:00","5분","대표기도"],["11:05","5분","성경봉독"],["11:10","25분","설교"],["11:35","5분","봉헌"],["11:40","5분","광고"],["11:45","5분","축도"]];
   const order = Array.isArray(previous?.rows) && previous.rows.length
     ? previous.rows.map((row) => [row?.c0, row?.c1, row?.c2].map((value) => typeof value === "string" ? value : ""))
-    : ["예배 준비", "예배의 부름", "찬양", "대표기도", "성경봉독", "설교", "봉헌", "광고", "축도"]
-      .map((label) => ["", "", label]);
+    : defaults;
   return {
     title: "고등2부 주일예배", place: typeof previous?.place === "string" ? previous.place : "",
     announcements: "", notes: "",
-    rows: order.slice(0, 24).map(([c0, c1, c2]) => ({ c0, c1, c2 }))
+    rows: order.slice(0, 24).map(([c0, c1, c2]) => { const fallback = defaults.find(row=>row[2]===c2); return {c0:c0||fallback?.[0]||"",c1:c1||fallback?.[1]||"",c2}; })
   };
 }
 

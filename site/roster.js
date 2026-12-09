@@ -20,7 +20,7 @@ const generalRoster = document.querySelector("#general-roster");
 const adminRoster = document.querySelector("#admin-roster");
 generalRoster.append(section);
 const save = form.querySelector('button[type="submit"]');
-const limits = { name: 100, birth_date: 10, phone: 30, assigned_class: 100 };
+const limits = { name: 100, birth_date: 10, phone: 30, assigned_class: 100, assigned_students: 1000 };
 
 function teacherFields(data) {
   const record = {};
@@ -115,7 +115,7 @@ export function watchTeacherRoster(app, user) {
       const details = document.createElement("p");
       details.textContent = [
         teacher.role === "admin" ? "관리자" : "교사", teacher.assigned_grade,
-        teacher.assigned_class !== teacher.assigned_grade ? teacher.assigned_class : null,
+        teacher.assigned_students ? "담당 학생: "+teacher.assigned_students : null,
         teacher.birth_date, teacher.phone
       ].filter(Boolean).join(" · ");
       row.append(name, details);
