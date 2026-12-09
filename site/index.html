@@ -40,8 +40,12 @@
     </section>
     <section id="teacher-home" aria-label="교사 공간" hidden>
       <section id="panel-home" class="tab-panel" role="tabpanel" aria-labelledby="tab-home" tabindex="0">
-        <p id="home-date"></p>
-        <h1 id="home-title" tabindex="-1">교사 홈</h1>
+        <div class="home-topline"><h1 id="home-title" tabindex="-1">교사 홈</h1><button id="notification-bell" type="button" aria-label="알림 설정"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="notification-dot" hidden></span></button></div><p id="notification-status" role="status" hidden></p>
+        <section id="home-notices" class="home-feature" aria-labelledby="notice-title">
+          <h2 id="notice-title">공지사항</h2>
+          <p id="notice-status" role="status">교사 계정으로 로그인하면 공지사항을 볼 수 있습니다.</p>
+          <div id="notice-list"></div>
+        </section>
         <section id="home-bulletin" class="home-feature" aria-label="주보">
           <div class="home-feature-heading">
             <div>
@@ -53,11 +57,7 @@
           <p id="home-bulletin-status">교사 계정으로 로그인하면 주보를 볼 수 있습니다.</p>
           <div id="home-bulletin-content"></div>
         </section>
-        <section id="home-notices" class="home-feature" aria-labelledby="notice-title">
-          <h2 id="notice-title">공지사항</h2>
-          <p id="notice-status" role="status">교사 계정으로 로그인하면 공지사항을 볼 수 있습니다.</p>
-          <div id="notice-list"></div>
-        </section>
+
       </section>
       <section id="panel-schedule" class="tab-panel" role="tabpanel" aria-labelledby="tab-schedule" tabindex="0" hidden>
         <h1>일정</h1>

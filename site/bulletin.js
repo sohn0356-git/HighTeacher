@@ -308,7 +308,7 @@ export function renderHomeBulletin(data, sunday, message) {
   const period = byId("home-bulletin-date");
   period.textContent = sunday
     ? new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", weekday: "short", timeZone: "UTC" })
-      .format(new Date(sunday + "T00:00:00Z"))
+      .format(new Date(sunday + "T00:00:00Z")) + " · 온라인주보"
     : "";
   if (!data) return;
 

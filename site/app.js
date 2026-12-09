@@ -70,6 +70,21 @@ try {
   // Guest mode also works when browser storage is unavailable.
 }
 
+const bell=document.querySelector("#notification-bell"), notificationStatus=document.querySelector("#notification-status");
+function refreshNotificationBell(){
+  const supported="Notification" in window;
+  const enabled=supported&&Notification.permission==="granted"&&localStorage.getItem("highteacher-notifications")!=="off";
+  bell.setAttribute("aria-pressed",String(enabled));bell.setAttribute("aria-label",enabled?"알림 켜짐 · 설정":"알림 켜기");
+  document.querySelector("#notification-dot").hidden=!enabled;
+}
+async function askNotifications(){
+  if(!("Notification" in window)){notificationStatus.textContent="이 브라우저는 알림을 지원하지 않습니다.";notificationStatus.hidden=false;return;}
+  try{const permission=Notification.permission==="default"?await Notification.requestPermission():Notification.permission;
+  localStorage.setItem("highteacher-notifications",permission==="granted"?"on":"off");
+  notificationStatus.textContent=permission==="granted"?"새 공지 알림이 켜졌습니다.":"알림을 허용하려면 브라우저 설정을 확인해 주세요.";notificationStatus.hidden=false;refreshNotificationBell();}catch{notificationStatus.textContent="알림 권한을 요청하지 못했습니다.";notificationStatus.hidden=false;}
+}
+bell.addEventListener("click",()=>{if(bell.getAttribute("aria-pressed")==="true"){localStorage.setItem("highteacher-notifications","off");notificationStatus.textContent="알림을 껐습니다.";notificationStatus.hidden=false;refreshNotificationBell();}else askNotifications();});
+document.addEventListener("click",()=>{if("Notification" in window&&Notification.permission==="default"&&!localStorage.getItem("highteacher-notification-asked")){localStorage.setItem("highteacher-notification-asked","1");askNotifications();}},{once:true});
 function renderView() {
   const showHome = signedIn || guest;
   entry.hidden = showHome;
@@ -78,10 +93,7 @@ function renderView() {
   backToLogin.hidden = signedIn;
   document.querySelector("#guest-roster").hidden = signedIn || !guest;
   if (!showHome) resetTeacherTabs();
-  if (showHome) {
-    document.querySelector("#home-date").textContent =
-      new Intl.DateTimeFormat("ko-KR", { dateStyle: "full" }).format(new Date());
-  }
+  if (showHome) refreshNotificationBell();
 }
 
 function setGuest(value) {
@@ -104,7 +116,7 @@ backToLogin.addEventListener("click", () => {
   skipLogin.focus();
 });
 
-renderHomeBulletin(bulletinTemplate(), weekOf(seoulToday()).sunday, "기본 주보 템플릿");
+renderHomeBulletin(bulletinTemplate(), weekOf(seoulToday()).sunday, "");
 renderView();
 if (guest) finishLoading();
 const status = document.querySelector("#status");

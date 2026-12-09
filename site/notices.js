@@ -21,6 +21,7 @@ export function watchNotices(db, uid, sdk, signal) {
   let approved = false;
   let admin = false;
   let stopList;
+  let initialized=false;
 
   function showStatus(target, message) {
     if (!signal.aborted) target.textContent = message;
@@ -138,6 +139,13 @@ export function watchNotices(db, uid, sdk, signal) {
         includeMetadataChanges: true
       }, (snapshot) => {
         if (!approved || signal.aborted || snapshot.metadata.fromCache) return;
+        if(initialized && "Notification" in window && Notification.permission==="granted" && localStorage.getItem("highteacher-notifications")!=="off"){
+          for(const change of snapshot.docChanges())if(change.type==="added"&&!cards.has(change.doc.id)){
+            const item=change.doc.data();if(item.authorUid===uid)continue;
+            navigator.serviceWorker?.getRegistration().then(reg=>{if(reg) return reg.showNotification(item.title||"새 공지",{body:item.body||"",tag:"notice-"+change.doc.id,icon:"./icons/icon-192.png",data:{url:"./"}});}).catch(()=>{});
+          }
+        }
+        initialized=true;
         const active = new Set(snapshot.docs.map((entry) => entry.id));
         for (const [id, card] of cards) {
           if (active.has(id)) continue;
@@ -157,6 +165,7 @@ export function watchNotices(db, uid, sdk, signal) {
         status.textContent = active.size ? "" : "등록된 공지사항이 없습니다.";
       }, () => showStatus(status, "공지사항을 불러오지 못했습니다."));
     } else {
+      initialized=false;
       stopList?.();
       stopList = undefined;
       for (const card of cards.values()) card.stop();
