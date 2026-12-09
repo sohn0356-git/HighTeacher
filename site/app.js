@@ -303,3 +303,21 @@ async function startAuth() {
 }
 
 startAuth();
+
+/* Lock the page behind every native dialog, including dynamically created previews. */
+let modalScroll=null;
+function syncModalScroll(){
+  const open=Boolean(document.querySelector("dialog[open]"));
+  if(open&&!modalScroll){
+    modalScroll={x:window.scrollX,y:window.scrollY,style:document.body.getAttribute("style")};
+    document.documentElement.classList.add("modal-scroll-lock");
+    Object.assign(document.body.style,{position:"fixed",top:-modalScroll.y+"px",left:-modalScroll.x+"px",width:"100%",overflow:"hidden"});
+  }else if(!open&&modalScroll){
+    const saved=modalScroll;modalScroll=null;
+    if(saved.style===null)document.body.removeAttribute("style");else document.body.setAttribute("style",saved.style);
+    document.documentElement.classList.remove("modal-scroll-lock");
+    window.scrollTo(saved.x,saved.y);
+  }
+}
+new MutationObserver(syncModalScroll).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["open"]});
+syncModalScroll();
