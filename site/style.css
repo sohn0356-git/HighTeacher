@@ -607,3 +607,6 @@ h2 { font-size:21px; } p { color:var(--ink-muted); }
 .poll-choices button[aria-pressed=true] { background:var(--accent-strong); color:white; }
 #community-feed { max-height:55vh; overflow:auto; }
 #community-form textarea { min-height:72px; }
+
+.avatar-editor h3 { grid-column:1/-1; margin:18px 0 0; font-size:15px; border-bottom:1px solid #e8e5ef; padding-bottom:8px; }
+.avatar-editor select[hidden] {display:none!important;}

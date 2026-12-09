@@ -125,11 +125,11 @@
             <fieldset class="avatar-editor">
               <legend>내 캐릭터</legend>
               <div class="avatar-portrait"><canvas id="my-avatar-preview" aria-label="내 캐릭터 미리보기"></canvas></div>
-              <label>캐릭터 스타일 <select name="avatar_presentation"><option value="0">기본형</option><option value="1">남성형 · 짧은 머리와 타이</option><option value="2">여성형 · 긴 머리</option></select></label>
+              <select name="avatar_presentation" hidden aria-label="기존 스타일"><option value="0">기본</option><option value="1">남성형</option><option value="2">여성형</option></select><h3>캐릭터</h3><label>성별 <select name="avatar_gender"><option value="0">남성</option><option value="1">여성</option></select></label><label>헤어스타일 <select name="avatar_hairstyle"><option value="0">짧은 머리</option><option value="1">가르마</option><option value="2">긴 머리</option><option value="3">올림머리</option><option value="4">옆으로 내린 머리</option></select></label>
               <label>피부색 <select name="avatar_skin"><option value="0">살구</option><option value="1">황갈색</option><option value="2">갈색</option><option value="3">밝은 베이지</option><option value="4">짙은 갈색</option></select></label>
               <label>머리색 <select name="avatar_hair"><option value="0">검정</option><option value="1">갈색</option><option value="2">금빛</option><option value="3">보라빛</option><option value="4">은빛</option><option value="5">적갈색</option></select></label>
-              <label>옷 색상 <select name="avatar_outfit"><option value="0">초록</option><option value="1">노랑</option><option value="2">보라</option><option value="3">분홍</option><option value="4">파랑</option><option value="5">빨강</option></select></label>
-              <label>안경 <select name="avatar_glasses"><option value="0">없음</option><option value="1">검정 테</option><option value="2">갈색 테</option></select></label>
+              <h3>의상</h3><label>옷 스타일 <select name="avatar_clothing"><option value="0">기본 티셔츠</option><option value="1">셔츠와 타이</option><option value="2">스트라이프</option><option value="3">집업</option></select></label><label>옷 색상 <select name="avatar_outfit"><option value="0">초록</option><option value="1">노랑</option><option value="2">보라</option><option value="3">분홍</option><option value="4">파랑</option><option value="5">빨강</option></select></label>
+              <h3>액세서리</h3><label>모자 <select name="avatar_hat"><option value="0">없음</option><option value="1">네이비 캡</option><option value="2">베이지 캡</option></select></label><label>안경 <select name="avatar_glasses"><option value="0">없음</option><option value="1">검정 테</option><option value="2">갈색 테</option></select></label>
               <label>목걸이 <select name="avatar_necklace"><option value="0">없음</option><option value="1">골드 펜던트</option><option value="2">진주빛 펜던트</option></select></label>
             </fieldset>
             <button type="submit">내 정보와 캐릭터 저장</button>

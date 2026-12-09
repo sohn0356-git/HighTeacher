@@ -45,13 +45,17 @@ service cloud.firestore {
     }
 
     function validAvatar(avatar) {
-      return avatar is map && avatar.keys().hasOnly(['skin', 'hair', 'outfit', 'presentation', 'glasses', 'necklace'])
+      return avatar is map && avatar.keys().hasOnly(['skin', 'hair', 'outfit', 'presentation', 'glasses', 'necklace', 'gender', 'hairstyle', 'clothing', 'hat'])
         && avatar.skin is int && avatar.skin >= 0 && avatar.skin <= 4
         && avatar.hair is int && avatar.hair >= 0 && avatar.hair <= 5
         && avatar.outfit is int && avatar.outfit >= 0 && avatar.outfit <= 5
         && avatarOption(avatar.get("presentation", 0))
         && avatarOption(avatar.get("glasses", 0))
-        && avatarOption(avatar.get("necklace", 0));
+        && avatarOption(avatar.get("necklace", 0))
+        && avatar.get("gender",0) in [0,1]
+        && avatar.get("hairstyle",0) in [0,1,2,3,4]
+        && avatar.get("clothing",0) in [0,1,2,3]
+        && avatarOption(avatar.get("hat",0));
     }
 
     function validTeacher(record) {
