@@ -147,7 +147,7 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
     renderCalendar();
     const today=seoulToday();const end=new Date(today+"T00:00:00Z");end.setUTCDate(end.getUTCDate()+90);const horizon=end.toISOString().slice(0,10);const sorted=[...occurrences(today,horizon),...tasks.filter(t=>(!t.repeat||t.repeat==="none")&&t.date>horizon)].sort((a,b)=>(a.date+(a.time||"")).localeCompare(b.date+(b.time||"")));
     const line=taskLine();
-    taskList.replaceChildren();let previous="";
+    byId("upcoming-count").textContent=sorted.length+"개";taskList.replaceChildren();let previous="";
     for(const task of sorted){if(task.date!==previous){const date=element("li",new Intl.DateTimeFormat("ko-KR",{month:"long",day:"numeric",weekday:"short",timeZone:"UTC"}).format(new Date(task.date+"T00:00:00Z")));date.className="task-date";taskList.append(date);previous=task.date;}taskList.append(line(task));}
     if(!sorted.length)taskList.append(element("li","다가오는 할 일이 없어요."));
     myTasks.replaceChildren(...sorted.filter(t=>t.assignees.includes(teacherId)).map(line));
@@ -571,12 +571,20 @@ function watchSocial(db,user,sdk,signal) {
   const chatStatus=byId("community-status"), pollStatus=byId("poll-status");
   let ownTeacherId; let active=false, stops=[], voteStops=[], roster=[], messages=[], polls=[];
   const name=id=>roster.find(t=>t.id===id)?.name || "교사";
+  const chatDialog=byId("community-dialog"),chatTitle=byId("community-dialog-title");let chatFilter=null;
+  function openChat(id=null){if(!active)return;chatFilter=id;chatTitle.textContent=id?name(id)+" 선생님의 이야기":"우리 이야기";renderChat();if(!chatDialog.open)chatDialog.showModal();}
+  byId("community-open").addEventListener("click",()=>openChat(),{signal});
+  byId("community-close").addEventListener("click",()=>chatDialog.close(),{signal});
+  document.addEventListener("teacher-story",e=>openChat(e.detail),{signal});
   function renderChat(){
     feed.replaceChildren();
-    for(const m of messages){
-      const item=element("article"); item.className="social-message";
-      item.append(element("strong",name(m.teacherId)),element("p",m.body));
-      feed.append(item);
+    const latest=new Map();for(const m of messages)if(!latest.has(m.teacherId))latest.set(m.teacherId,m.body);
+    document.dispatchEvent(new CustomEvent("teacher-stories",{detail:latest}));
+    const visible=messages.filter(m=>!chatFilter||m.teacherId===chatFilter);
+    if(!visible.length)feed.append(element("p","아직 이야기가 없어요."));
+    for(const m of visible){
+      const item=element("article");item.className="social-message";
+      item.append(avatar(m.teacherId));const body=element("div");body.append(element("strong",name(m.teacherId)),element("p",m.body));item.append(body);feed.append(item);
     }
   }
   const dialog=byId("meeting-dialog"),people=byId("meeting-people"),add=byId("meeting-add"),all=byId("meeting-all");
@@ -617,7 +625,7 @@ function watchSocial(db,user,sdk,signal) {
       ownTeacherId=id;
       if(active===value)return; active=value;
       stops.splice(0).forEach(fn=>fn());voteStops.splice(0).forEach(fn=>fn());
-      chat.hidden=poll.hidden=!value;add.disabled=!value;if(!value&&dialog.open)dialog.close();messages=[];polls=[];feed.replaceChildren();list.replaceChildren();chat.reset();poll.reset();
+      chat.hidden=poll.hidden=!value;add.disabled=!value;if(!value&&dialog.open)dialog.close();messages=[];polls=[];if(!value&&chatDialog.open)chatDialog.close();renderChat();feed.replaceChildren();list.replaceChildren();chat.reset();poll.reset();
       chatStatus.textContent=pollStatus.textContent=value?"불러오는 중…":"승인된 교사 계정으로 참여할 수 있어요.";
       if(!value)return;
       for(const [path,status,callback] of [

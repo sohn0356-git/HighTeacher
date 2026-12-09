@@ -153,7 +153,9 @@ export function createTeacherMeadow() {
   const picture = document.getElementById("teacher-detail-avatar");
   let selected;
   let sourceButton;
-  let actors = new Map();
+  let actors = new Map();let stories=new Map();
+  function updateStory(actor){const body=stories.get(actor.teacher.id);actor.bubble.hidden=!body;actor.bubble.textContent=body||"";}
+  document.addEventListener("teacher-stories",e=>{stories=e.detail;for(const actor of actors.values())updateStory(actor);});
 
   function showTeacher(teacher) {
     name.textContent = teacher.name;
@@ -191,7 +193,7 @@ export function createTeacherMeadow() {
     }
     for (const [id, actor] of actors) {
       if (records.has(id) && visible) continue;
-      actor.button.remove();
+      actor.tile.remove();
       actors.delete(id);
     }
     if (!visible) return;
@@ -209,7 +211,8 @@ export function createTeacherMeadow() {
         canvas.setAttribute("aria-hidden", "true");
         const label = document.createElement("span");
         button.append(canvas, label);
-        actor = { button, canvas, label, teacher };
+        const bubble=document.createElement("button");bubble.type="button";bubble.className="teacher-story-bubble";bubble.hidden=true;bubble.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("teacher-story",{detail:teacher.id})));const tile=document.createElement("div");tile.className="teacher-story-tile";tile.append(bubble,button);
+        actor = { button, canvas, label, teacher,bubble,tile };
         button.addEventListener("click", () => {
           selected = actor.teacher.id;
           sourceButton = button;
@@ -217,9 +220,9 @@ export function createTeacherMeadow() {
           if (!dialog.open) dialog.showModal();
         });
         actors.set(teacher.id, actor);
-        meadow.append(button);
+        meadow.append(tile);
       }
-      actor.teacher = teacher;
+      actor.teacher = teacher;updateStory(actor);
       actor.label.textContent = teacher.name;
       actor.button.setAttribute("aria-label", teacher.name + " 선생님 정보");
       drawAvatar(actor.canvas, avatarStyle(teacher.id, teacher.avatar));
