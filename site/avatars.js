@@ -39,8 +39,9 @@ export function drawAvatar(canvas, style, angle) {
     .map((part) => Math.min(255, Math.round(parseInt(part, 16) * factor)).toString(16).padStart(2, "0")).join("");
   const c=Math.cos(angle),sn=Math.sin(angle), faces=[];
   const rotate=([x,y,z])=>[x*c-y*sn,x*sn+y*c,z];
-  const point = v => {const [x,y,z]=rotate(v);return [24+(x-y)*2,41+x+y-z*2];};
-  const depth=v=>{const [x,y,z]=rotate(v);return x+y+z*.9;};
+  const rotatePosition=([x,y,z])=>rotate([x+.2,y-1.25,z]);
+  const point = v => {const [x,y,z]=rotatePosition(v);return [24+(x-y)*2,46+x+y-z*2];};
+  const depth=v=>{const [x,y,z]=rotatePosition(v);return x+y+z*.9;};
   function face(vertices,paint,normal=null){
     const decal=normal===null && vertices.every(v=>v[1]===vertices[0][1]) && vertices[0][1]>=4.24;
     if(!normal){const horizontal=vertices.every(v=>v[2]===vertices[0][2]);normal=horizontal?[0,0,1]:[0,1,0];}
@@ -58,11 +59,6 @@ export function drawAvatar(canvas, style, angle) {
   const skin = options.skin[style.skin];
   const hair = options.hair[style.hair];
   const shirt = options.outfit[style.outfit];
-  // Soft contact shadow, independent of the rotating character geometry.
-  context.save();context.translate(22,44);context.scale(1,.34);
-  const shadow=context.createRadialGradient(0,0,0,0,0,11);
-  shadow.addColorStop(0,"rgba(40,32,60,.19)");shadow.addColorStop(1,"rgba(40,32,60,0)");
-  context.fillStyle=shadow;context.beginPath();context.arc(0,0,11,0,Math.PI*2);context.fill();context.restore();
   for (const x of [-3, 0]) {
     box(x, -.1, 0, 2.5, 3.6, 1.15, "#303345");
     box(x+.1,.1,1.15,2.3,3.1,.35,"#45485a");
@@ -141,6 +137,10 @@ export function drawAvatar(canvas, style, angle) {
     face([[-.75,4.3,13.18],[.4,4.3,13.18],[.4,4.3,13.42],[-.75,4.3,13.42]],frame);
   }
   face([[-.8,4.24,11.5],[.35,4.24,11.5],[.35,4.24,11.9],[-.8,4.24,11.9]], "#9d5859");
+  const projected=faces.flatMap(f=>f.vertices.map(point));
+  const xs=projected.map(p=>p[0]),ys=projected.map(p=>p[1]);
+  const centerX=(Math.min(...xs)+Math.max(...xs))/2,centerY=(Math.min(...ys)+Math.max(...ys))/2;
+  context.translate(24-centerX,28-centerY);
   faces.sort((a,b)=>a.depth-b.depth);
   for(const f of faces){context.fillStyle=f.paint;context.beginPath();f.vertices.map(point).forEach(([x,y],i)=>i?context.lineTo(x,y):context.moveTo(x,y));context.closePath();context.fill();}
 }

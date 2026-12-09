@@ -811,3 +811,5 @@ body>#update-banner:not([hidden]){translate:none!important;transform:none!import
 #admin-page .bottom-tabs{grid-template-columns:repeat(5,minmax(0,1fr));} #admin-page>.home-heading{display:flex;justify-content:flex-end;align-items:center;margin:0 0 12px;} #admin-page #admin-title{position:absolute!important;}
 
 #task-mention-chips:not(:empty){display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;} #task-mention-chips button{width:auto;min-height:32px;padding:6px 10px;border-radius:10px;background:#f0edff;color:#6754d9;} .calendar-day-heading{font-weight:750;color:var(--primary-ink);margin-top:8px;}
+
+#my-avatar-preview,#profile-editor-dialog .avatar-portrait{background:transparent!important;background-image:none!important;} #my-avatar-preview{border:0!important;box-shadow:none!important;display:block;margin-inline:auto;} #profile-editor-dialog .avatar-portrait{display:grid;place-items:center;}
