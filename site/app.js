@@ -325,3 +325,7 @@ function syncModalScroll(){
 }
 new MutationObserver(syncModalScroll).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["open"]});
 syncModalScroll();
+
+const scheduleTabs=[document.querySelector("#schedule-calendar-tab"),document.querySelector("#schedule-meeting-tab")];
+function selectScheduleTab(tab){for(const item of scheduleTabs){const active=item===tab;item.setAttribute("aria-selected",String(active));item.tabIndex=active?0:-1;document.getElementById(item.getAttribute("aria-controls")).hidden=!active;}}
+scheduleTabs.forEach((tab,i)=>{tab.addEventListener("click",()=>selectScheduleTab(tab));tab.addEventListener("keydown",e=>{if(["ArrowLeft","ArrowRight","Home","End"].includes(e.key)){e.preventDefault();const next=scheduleTabs[e.key==="Home"?0:e.key==="End"?1:1-i];selectScheduleTab(next);next.focus();}});});

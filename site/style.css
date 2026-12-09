@@ -839,3 +839,5 @@ main>header{box-sizing:border-box;height:80px!important;min-height:80px!importan
 
 /* Shared section divider */
 .upcoming-section{border-top:2px solid #e6e0f4;} #panel-home #home-notices{border-bottom:2px solid #e6e0f4;padding-bottom:22px;margin-bottom:30px;}
+
+.schedule-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#f0edff;border-radius:14px;margin:0 0 20px;} .schedule-switch button{min-height:42px;width:100%;border:0;border-radius:10px;background:transparent;color:#746b92;font-size:15px;font-weight:700;} .schedule-switch button[aria-selected=true]{background:#6754d9;color:white;} .future-space{min-height:45vh;display:grid;place-items:center;color:#817991;font-size:14px;}
