@@ -610,3 +610,5 @@ h2 { font-size:21px; } p { color:var(--ink-muted); }
 
 .avatar-editor h3 { grid-column:1/-1; margin:18px 0 0; font-size:15px; border-bottom:1px solid #e8e5ef; padding-bottom:8px; }
 .avatar-editor select[hidden] {display:none!important;}
+
+.profile-hero {display:flex;flex-direction:column;align-items:center;gap:10px;padding:24px 0;} .profile-hero canvas {width:144px;height:168px;image-rendering:pixelated;} .profile-hero h2 {margin:0;} .profile-info {padding:20px 0;border-top:1px solid #e8e5ef;border-bottom:1px solid #e8e5ef;} #profile-fields {display:grid;gap:12px;} #panel-more .account-actions {display:grid;gap:8px;margin-top:24px;} #panel-more .account-actions button {width:100%;text-align:left;} #logout {color:#b34252;}

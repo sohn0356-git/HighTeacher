@@ -109,19 +109,13 @@
         <div id="general-roster"></div>
       </section>
       <section id="panel-more" class="tab-panel" role="tabpanel" aria-labelledby="tab-more" tabindex="0" hidden>
-        <h1>내 정보</h1>
-        <div class="account-actions">
-          <button id="back-to-login" type="button" hidden>로그인으로 돌아가기</button>
-          <button id="open-admin" type="button" hidden>관리자 페이지</button>
-          <button id="logout" type="button" hidden>로그아웃</button>
-        </div>
+        <h1>더보기</h1>
+        
         <section id="personal" hidden>
-          <h2>내 페이지</h2>
+          <div id="profile-summary" hidden><div class="profile-hero"><canvas id="profile-avatar" aria-label="내 캐릭터"></canvas><h2 id="profile-name"></h2><button id="edit-avatar" type="button">캐릭터 수정하기</button></div><div class="profile-info"><h3>내 정보</h3><p id="profile-birth"></p><p id="profile-phone"></p><button id="edit-info" type="button">개인정보 수정하기</button></div></div>
           <p id="personal-status" role="status"></p>
           <form id="profile-form" class="workspace-form" hidden>
-            <label>이름 <input name="name" required maxlength="100"></label>
-            <label>생년월일 <input name="birth_date" type="date"></label>
-            <label>전화번호 <input name="phone" type="tel" maxlength="30"></label>
+            <div id="profile-fields"><label>이름 <input name="name" required maxlength="100"></label><label>생년월일 <input name="birth_date" type="date"></label><label>전화번호 <input name="phone" type="tel" maxlength="30"></label></div>
             <fieldset class="avatar-editor">
               <legend>내 캐릭터</legend>
               <div class="avatar-portrait"><canvas id="my-avatar-preview" aria-label="내 캐릭터 미리보기"></canvas></div>
@@ -132,21 +126,25 @@
               <h3>액세서리</h3><label>모자 <select name="avatar_hat"><option value="0">없음</option><option value="1">네이비 캡</option><option value="2">베이지 캡</option></select></label><label>안경 <select name="avatar_glasses"><option value="0">없음</option><option value="1">검정 테</option><option value="2">갈색 테</option></select></label>
               <label>목걸이 <select name="avatar_necklace"><option value="0">없음</option><option value="1">골드 펜던트</option><option value="2">진주빛 펜던트</option></select></label>
             </fieldset>
-            <button type="submit">내 정보와 캐릭터 저장</button>
+            <button type="submit">저장</button><button id="cancel-profile" type="button">취소</button>
           </form>
           <h3>맡은 역할과 할 일</h3>
           <p id="my-role"></p>
           <ul id="my-cues"></ul>
           <ul id="my-tasks"></ul>
         </section>
-        <p id="home-status" role="status"></p>
+        <div class="account-actions">
+          <button id="back-to-login" type="button" hidden>로그인으로 돌아가기</button>
+          <button id="open-admin" type="button" hidden>관리자 페이지</button>
+          <button id="logout" type="button" hidden>로그아웃</button>
+        </div><p id="home-status" role="status"></p>
       </section>
       <div class="bottom-tabs" role="tablist" aria-label="교사 공간 메뉴">
         <button id="tab-home" type="button" role="tab" aria-controls="panel-home" aria-selected="true"><span aria-hidden="true">⌂</span>홈</button>
         <button id="tab-schedule" type="button" role="tab" aria-controls="panel-schedule" aria-selected="false" tabindex="-1"><span aria-hidden="true">▦</span>일정</button>
         <button id="tab-materials" type="button" role="tab" aria-controls="panel-bulletin" aria-selected="false" tabindex="-1"><span aria-hidden="true">▤</span>주보</button>
         <button id="tab-teachers" type="button" role="tab" aria-controls="panel-teachers" aria-selected="false" tabindex="-1"><span aria-hidden="true">♙</span>소통</button>
-        <button id="tab-more" type="button" role="tab" aria-controls="panel-more" aria-selected="false" tabindex="-1"><span aria-hidden="true">···</span>내 정보</button>
+        <button id="tab-more" type="button" role="tab" aria-controls="panel-more" aria-selected="false" tabindex="-1"><span aria-hidden="true">···</span>더보기</button>
       </div>
     </section>
     <section id="admin-page" aria-labelledby="admin-title" hidden>

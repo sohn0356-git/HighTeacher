@@ -50,6 +50,12 @@ export function watchWorkspace(db, user, sdk, signal) {
   let stopRequests;
   let requested = false;
   let profileDirty = false;
+  let editMode = null;
+  const summary = byId("profile-summary");
+  function openEditor(mode) { editMode = mode; profileDirty = false; renderRoster(); if(mode) profile.scrollIntoView({block:"nearest"}); }
+  byId("edit-avatar").addEventListener("click",()=>openEditor("avatar"),{signal});
+  byId("edit-info").addEventListener("click",()=>openEditor("info"),{signal});
+  byId("cancel-profile").addEventListener("click",()=>openEditor(null),{signal});
   let selectedDate = seoulToday();
   let stopHomeBulletin;
   let homeSunday;
@@ -116,7 +122,16 @@ export function watchWorkspace(db, user, sdk, signal) {
   function renderRoster() {
     mentions.setTeachers(teachers);
     const self = teachers.find(({ id }) => id === teacherId);
-    profile.hidden = !approved || !self;
+    summary.hidden = !approved || !self;
+    profile.hidden = !approved || !self || !editMode;
+    byId("profile-fields").hidden = editMode !== "info";
+    profile.querySelector(".avatar-editor").hidden = editMode !== "avatar";
+    if (self && approved) {
+      byId("profile-name").textContent = self.name;
+      byId("profile-birth").textContent = "생년월일 · " + (self.birth_date || "미등록");
+      byId("profile-phone").textContent = "전화번호 · " + (self.phone || "미등록");
+      drawAvatar(byId("profile-avatar"),avatarStyle(self.id,self.avatar));
+    }
     if (!profileDirty) {
       for (const key of ["name", "birth_date", "phone"]) profile.elements.namedItem(key).value = self?.[key] ?? "";
       if (self) {
@@ -231,7 +246,7 @@ export function watchWorkspace(db, user, sdk, signal) {
   function setAccess(access, serverConfirmed = true) {
     const allowed = Boolean(access);
     const nextId = access?.teacherId;
-    if (teacherId !== nextId) profileDirty = false;
+    if (teacherId !== nextId) { profileDirty = false; editMode = null; }
     teacherId = nextId;
     personal.hidden = false;
     personalStatus.textContent = teacherId ? "" : "관리자가 명단과 Google 계정을 연결하면 내 정보를 수정할 수 있습니다.";
@@ -287,10 +302,12 @@ export function watchWorkspace(db, user, sdk, signal) {
     if (!name.trim()) return;
     try {
       await updateDoc(doc(db, "teachers", teacherId), {
-        name: name.trim(), phone: phone.trim() || null, birth_date: birth_date || null, avatar: readAvatar()
+        ...(editMode === "avatar" ? { avatar: readAvatar() } : { name: name.trim(), phone: phone.trim() || null, birth_date: birth_date || null })
       });
       profileDirty = false;
-      showStatus(personalStatus, "내 정보와 캐릭터를 저장했습니다.");
+      editMode = null;
+      renderRoster();
+      showStatus(personalStatus, "저장했습니다.");
     } catch { showStatus(personalStatus, "내 정보를 저장하지 못했습니다."); }
   }, { signal });
   for (const [form, path] of [[eventForm, "calendarEvents"], [taskForm, "teacherTasks"]]) {
@@ -356,6 +373,7 @@ export function watchWorkspace(db, user, sdk, signal) {
       renderHomeBulletin(bulletinTemplate(), weekOf(seoulToday()).sunday, "기본 주보 템플릿");
       listeners.forEach((stop) => stop());
       stopRequests?.();
+      summary.hidden = true;
       personal.hidden = profile.hidden = eventForm.hidden = taskForm.hidden = true;
       month.disabled = true;
       month.value = seoulToday().slice(0, 7);
