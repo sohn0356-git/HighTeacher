@@ -596,15 +596,17 @@ function watchSocial(db,user,sdk,signal) {
   all.addEventListener("click",()=>{const full=roster.every(t=>selected.has(t.id));selected.clear();if(!full)roster.forEach(t=>selected.add(t.id));renderPeople();},{signal});
   add.addEventListener("click",()=>{if(!active)return;poll.reset();selected.clear();if(ownTeacherId)selected.add(ownTeacherId);poll.elements.date.value=seoulToday();renderPeople();dialog.showModal();},{signal});
   byId("meeting-close").addEventListener("click",()=>dialog.close(),{signal});
+  let showPast=false;
+  for(const [id,past] of [["meeting-upcoming",false],["meeting-past",true]])byId(id).addEventListener("click",()=>{showPast=past;byId("meeting-upcoming").setAttribute("aria-pressed",String(!past));byId("meeting-past").setAttribute("aria-pressed",String(past));renderPolls();},{signal});
   function renderPolls(){
     voteStops.splice(0).forEach(fn=>fn());list.replaceChildren();
-    const upcoming=polls.filter(p=>p.date>=seoulToday()).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
-    if(!upcoming.length)list.append(element("p","예정된 모임이 없어요."));
+    const upcoming=polls.filter(p=>showPast?p.date<seoulToday():p.date>=seoulToday()).sort((a,b)=>(showPast?-1:1)*(a.date+a.time).localeCompare(b.date+b.time));
+    if(!upcoming.length)list.append(element("p",showPast?"지난 모임이 없어요.":"예정된 모임이 없어요."));
     for(const p of upcoming){
       const item=element("article");item.className="meeting-card";item.append(element("h3",p.title),element("p",p.date+" · "+p.time+(p.place?" · "+p.place:"")));
       const avatars=element("div");avatars.className="meeting-avatars";for(const id of p.invitees||[])avatars.append(avatar(id));item.append(avatars,element("small",(p.invitees||[]).map(name).join(" · ")));
       const invited=(p.invitees||[]).includes(ownTeacherId);const choices=element("div");choices.className="meeting-responses";item.append(choices);list.append(item);
-      const buttons=invited?["yes","no"].map((v,i)=>{const b=element("button",i?"불참":"참여");b.type="button";b.addEventListener("click",async()=>{try{await setDoc(doc(db,"teacherMeetings",p.id,"responses",user.uid),{teacherId:ownTeacherId,choice:v});}catch{pollStatus.textContent="참여 여부를 저장하지 못했어요.";}});choices.append(b);return b;}):[];
+      const buttons=invited?["yes","no"].map((v,i)=>{const b=element("button",i?"불참":"참여");b.type="button";b.disabled=showPast;b.addEventListener("click",async()=>{try{await setDoc(doc(db,"teacherMeetings",p.id,"responses",user.uid),{teacherId:ownTeacherId,choice:v});}catch{pollStatus.textContent="참여 여부를 저장하지 못했어요.";}});choices.append(b);return b;}):[];
       const count=element("small");item.append(count);
       voteStops.push(onSnapshot(collection(db,"teacherMeetings",p.id,"responses"),snap=>{count.textContent="참여 "+snap.docs.filter(d=>d.data().choice==="yes").length+"명";buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(snap.docs.some(d=>d.id===user.uid&&d.data().choice===["yes","no"][i]))));},()=>{}));
     }
@@ -638,7 +640,7 @@ function watchSocial(db,user,sdk,signal) {
       for(const [path,status,callback] of [
         
         ["teacherMeetings",pollStatus,items=>{polls=items;renderPolls();}]
-      ]) stops.push(onSnapshot(query(collection(db,path),orderBy("createdAt","desc"),limit(50)),snap=>{
+      ]) stops.push(onSnapshot(query(collection(db,path),orderBy("createdAt","desc")),snap=>{
         if(!active||signal.aborted)return;
         status.textContent=snap.empty?"아직 등록된 내용이 없어요.":"";
         callback(snap.docs.map(d=>({...d.data(),id:d.id})));
