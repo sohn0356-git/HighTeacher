@@ -142,7 +142,9 @@ export function watchNotices(db, uid, sdk, signal) {
         if(initialized && "Notification" in window && Notification.permission==="granted" && localStorage.getItem("highteacher-notifications")!=="off"){
           for(const change of snapshot.docChanges())if(change.type==="added"&&!cards.has(change.doc.id)){
             const item=change.doc.data();if(item.authorUid===uid)continue;
-            navigator.serviceWorker?.getRegistration().then(reg=>{if(reg) return reg.showNotification(item.title||"새 공지",{body:item.body||"",tag:"notice-"+change.doc.id,icon:"./icons/icon-192.png",data:{url:"./"}});}).catch(()=>{});
+            const options={body:item.body||"",tag:"notice-"+change.doc.id,icon:"./icons/icon-192.png",data:{url:"./"}};
+            // Live Firestore notifications only; no push messaging or background subscription.
+            Promise.resolve(navigator.serviceWorker?.getRegistration()).then(reg=>{if(reg)return reg.showNotification(item.title||"새 공지",options);throw new Error("No service worker");}).catch(()=>{try{new Notification(item.title||"새 공지",options);}catch{}});
           }
         }
         initialized=true;
