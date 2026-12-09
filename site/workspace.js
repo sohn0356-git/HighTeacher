@@ -556,27 +556,24 @@ function watchSocial(db,user,sdk,signal) {
       feed.append(item);
     }
   }
+  const dialog=byId("meeting-dialog"),people=byId("meeting-people"),add=byId("meeting-add"),all=byId("meeting-all");
+  const selected=new Set();
+  function avatar(id){const t=roster.find(x=>x.id===id);const wrap=element("span");wrap.className="meeting-avatar";wrap.title=name(id);const canvas=element("canvas");canvas.setAttribute("aria-label",name(id));wrap.append(canvas);drawAvatar(canvas,avatarStyle(id,t?.avatar));return wrap;}
+  function renderPeople(){people.replaceChildren();for(const t of roster){const b=element("button");b.type="button";b.className="meeting-person";b.setAttribute("aria-pressed",String(selected.has(t.id)));b.append(avatar(t.id),element("span",t.name));b.addEventListener("click",()=>{if(selected.has(t.id))selected.delete(t.id);else selected.add(t.id);renderPeople();});people.append(b);}all.textContent=roster.length&&roster.every(t=>selected.has(t.id))?"전체 해제":"전체 선택";}
+  all.addEventListener("click",()=>{const full=roster.every(t=>selected.has(t.id));selected.clear();if(!full)roster.forEach(t=>selected.add(t.id));renderPeople();},{signal});
+  add.addEventListener("click",()=>{if(!active)return;poll.reset();selected.clear();if(ownTeacherId)selected.add(ownTeacherId);poll.elements.date.value=seoulToday();renderPeople();dialog.showModal();},{signal});
+  byId("meeting-close").addEventListener("click",()=>dialog.close(),{signal});
   function renderPolls(){
-    voteStops.splice(0).forEach(fn=>fn()); list.replaceChildren();
-    for(const p of polls){
-      const item=element("article"); item.className="social-poll";
-      item.append(element("h3",p.title));
-      const choices=element("div"); choices.className="poll-choices"; item.append(choices); list.append(item);
-      const buttons=p.options.map((date,i)=>{
-        const b=element("button",date); b.type="button"; b.setAttribute("aria-pressed","false");
-        b.addEventListener("click",async()=>{
-          if(!active)return;
-          try{await setDoc(doc(db,"schedulePolls",p.id,"votes",user.uid),{choice:i});}
-          catch{pollStatus.textContent="투표를 저장하지 못했어요.";}
-        },{signal}); choices.append(b); return b;
-      });
-      voteStops.push(onSnapshot(collection(db,"schedulePolls",p.id,"votes"),snap=>{
-        if(!active||signal.aborted)return;
-        buttons.forEach((b,i)=>{
-          b.textContent=p.options[i]+" · "+snap.docs.filter(v=>v.data().choice===i).length+"명";
-          b.setAttribute("aria-pressed",String(snap.docs.some(v=>v.id===user.uid&&v.data().choice===i)));
-        });
-      },()=>{if(active)pollStatus.textContent="투표 권한을 확인해 주세요.";}));
+    voteStops.splice(0).forEach(fn=>fn());list.replaceChildren();
+    const upcoming=polls.filter(p=>p.date>=seoulToday()).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+    if(!upcoming.length)list.append(element("p","예정된 모임이 없어요."));
+    for(const p of upcoming){
+      const item=element("article");item.className="meeting-card";item.append(element("h3",p.title),element("p",p.date+" · "+p.time+(p.place?" · "+p.place:"")));
+      const avatars=element("div");avatars.className="meeting-avatars";for(const id of p.invitees||[])avatars.append(avatar(id));item.append(avatars,element("small",(p.invitees||[]).map(name).join(" · ")));
+      const invited=(p.invitees||[]).includes(ownTeacherId);const choices=element("div");choices.className="meeting-responses";item.append(choices);list.append(item);
+      const buttons=invited?["yes","no"].map((v,i)=>{const b=element("button",i?"불참":"참여");b.type="button";b.addEventListener("click",async()=>{try{await setDoc(doc(db,"teacherMeetings",p.id,"responses",user.uid),{teacherId:ownTeacherId,choice:v});}catch{pollStatus.textContent="참여 여부를 저장하지 못했어요.";}});choices.append(b);return b;}):[];
+      const count=element("small");item.append(count);
+      voteStops.push(onSnapshot(collection(db,"teacherMeetings",p.id,"responses"),snap=>{count.textContent="참여 "+snap.docs.filter(d=>d.data().choice==="yes").length+"명";buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(snap.docs.some(d=>d.id===user.uid&&d.data().choice===["yes","no"][i]))));},()=>{}));
     }
   }
   async function submit(form,status,action){
@@ -590,23 +587,19 @@ function watchSocial(db,user,sdk,signal) {
     const body=data.get("body").trim(); if(!body)throw Error("empty");
     return addDoc(collection(db,"teacherMessages"),{body,teacherId:ownTeacherId,author:user.uid,createdAt:serverTimestamp()});
   });},{signal});
-  poll.addEventListener("submit",e=>{e.preventDefault();submit(poll,pollStatus,data=>{
-    const title=data.get("title").trim(), options=[data.get("first"),data.get("second")];
-    if(!title||options[0]===options[1])throw Error("invalid");
-    return addDoc(collection(db,"schedulePolls"),{title,options,author:user.uid,createdAt:serverTimestamp()});
-  });},{signal});
+  poll.addEventListener("submit",async e=>{e.preventDefault();if(!active)return;const data=new FormData(poll),title=data.get("title").trim();if(!title||!selected.size){pollStatus.textContent="모임 이름과 교사를 선택해 주세요.";return;}const b=poll.querySelector('[type="submit"]');b.disabled=true;try{await addDoc(collection(db,"teacherMeetings"),{title,date:data.get("date"),time:data.get("time"),place:data.get("place").trim(),invitees:[...selected],author:user.uid,createdAt:serverTimestamp()});dialog.close();pollStatus.textContent="";}catch{pollStatus.textContent="모임을 저장하지 못했어요. 접근 권한을 확인해 주세요.";dialog.close();}finally{b.disabled=false;}},{signal});
   return {
-    setRoster(value){roster=value;renderChat();},
+    setRoster(value){roster=value;renderChat();renderPolls();if(dialog.open)renderPeople();},
     setAccess(value,id){
       ownTeacherId=id;
       if(active===value)return; active=value;
       stops.splice(0).forEach(fn=>fn());voteStops.splice(0).forEach(fn=>fn());
-      chat.hidden=poll.hidden=!value;messages=[];polls=[];feed.replaceChildren();list.replaceChildren();chat.reset();poll.reset();
+      chat.hidden=poll.hidden=!value;add.disabled=!value;if(!value&&dialog.open)dialog.close();messages=[];polls=[];feed.replaceChildren();list.replaceChildren();chat.reset();poll.reset();
       chatStatus.textContent=pollStatus.textContent=value?"불러오는 중…":"승인된 교사 계정으로 참여할 수 있어요.";
       if(!value)return;
       for(const [path,status,callback] of [
         ["teacherMessages",chatStatus,items=>{messages=items;renderChat();}],
-        ["schedulePolls",pollStatus,items=>{polls=items;renderPolls();}]
+        ["teacherMeetings",pollStatus,items=>{polls=items;renderPolls();}]
       ]) stops.push(onSnapshot(query(collection(db,path),orderBy("createdAt","desc"),limit(50)),snap=>{
         if(!active||signal.aborted)return;
         status.textContent=snap.empty?"아직 등록된 내용이 없어요.":"";
