@@ -10,7 +10,8 @@ function element(tag, content) {
   return node;
 }
 
-export function watchWorkspace(db, user, sdk, signal) {
+export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
+  const pendingHome=new Set(["notices","bulletin"]);const homeReady=key=>{pendingHome.delete(key);if(!pendingHome.size&&!signal.aborted)onReady();};
   const { collection, doc, onSnapshot, addDoc, setDoc, updateDoc, runTransaction, serverTimestamp } = sdk;
   const personal = byId("personal");
   const profile = byId("profile-form");
@@ -26,7 +27,7 @@ export function watchWorkspace(db, user, sdk, signal) {
   const signupStatus = byId("signup-status");
   const calendarStatus = byId("calendar-status");
   const bulletin = watchBulletin(db, user, sdk, signal);
-  const notices = watchNotices(db, user.uid, sdk, signal);
+  const notices = watchNotices(db, user.uid, sdk, signal, ()=>homeReady("notices"));
   const social = watchSocial(db, user, sdk, signal);
   const month = element("input");
   month.type = "month";
@@ -230,7 +231,8 @@ export function watchWorkspace(db, user, sdk, signal) {
     if (sunday === homeSunday) return;
     clearHomeBulletin();
     homeSunday = sunday;
-    renderHomeBulletin(bulletinTemplate(), sunday, "");
+    byId("home-bulletin").setAttribute("aria-busy","true");
+    byId("home-bulletin-status").textContent="주보 불러오는 중…";
     stopHomeBulletin = onSnapshot(doc(db, "bulletins", sunday), { includeMetadataChanges: true }, async (snapshot) => {
       if (signal.aborted || !approved || homeSunday !== sunday || snapshot.metadata.fromCache) return;
       const sequence = ++bulletinSequence;
@@ -238,16 +240,16 @@ export function watchWorkspace(db, user, sdk, signal) {
       cues = saved?.rows ?? [];
       renderRoster();
       if (saved) {
-        renderHomeBulletin(saved, sunday, "");
+        renderHomeBulletin(saved, sunday, "");byId("home-bulletin").removeAttribute("aria-busy");homeReady("bulletin");
         return;
       }
       const previous = await previousBulletin(db, sdk, sunday).catch(() => null);
       if (signal.aborted || !approved || sequence !== bulletinSequence) return;
       renderHomeBulletin(bulletinTemplate(previous), sunday,
-        previous ? "" : "");
+        previous ? "" : "");byId("home-bulletin").removeAttribute("aria-busy");homeReady("bulletin");
     }, () => {
       if (!signal.aborted && approved && homeSunday === sunday) {
-        renderHomeBulletin(bulletinTemplate(), sunday, "주보를 불러오지 못했습니다.");
+        renderHomeBulletin(bulletinTemplate(), sunday, "주보를 불러오지 못했습니다.");byId("home-bulletin").removeAttribute("aria-busy");homeReady("bulletin");
       }
     });
   }

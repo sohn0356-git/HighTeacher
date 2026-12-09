@@ -245,15 +245,20 @@ async function startAuth() {
     const auth = getAuth(initializeApp(config.firebase));
     const provider = new GoogleAuthProvider();
     let stopRoster = () => {};
+    let loadGeneration=0; let loadTimer;
 
     login.disabled = false;
     onAuthStateChanged(auth, (user) => {
       stopRoster();
-      stopRoster = user ? watchTeacherRoster(auth.app, user) : () => {};
+      const generation=++loadGeneration;clearTimeout(loadTimer);
+      if(user){loadingMessage.textContent="공지와 주보 불러오는 중";loading.hidden=false;main.hidden=true;}
+      const ready=()=>{if(generation!==loadGeneration)return;clearTimeout(loadTimer);if(!main.inert)finishLoading();};
+      stopRoster = user ? watchTeacherRoster(auth.app, user, ready) : () => {};
+      if(user)loadTimer=setTimeout(ready,12000);
       signedIn = Boolean(user);
       if (signedIn) setGuest(false);
       else renderView();
-      if (!main.inert) finishLoading();
+      if (!user && !main.inert) finishLoading();
     });
 
     login.addEventListener("click", async () => {

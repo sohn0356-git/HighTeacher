@@ -9,7 +9,7 @@ function element(tag, value) {
   return node;
 }
 
-export function watchNotices(db, uid, sdk, signal) {
+export function watchNotices(db, uid, sdk, signal, onReady=()=>{}) {
   const { addDoc, collection, deleteDoc, doc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc } = sdk;
   const notices = collection(db, "notices");
   const list = document.getElementById("notice-list");
@@ -137,7 +137,7 @@ export function watchNotices(db, uid, sdk, signal) {
     if (approved === value) return;
     approved = value;
     if (approved) {
-      status.textContent = "";
+      status.textContent = "공지사항 불러오는 중…";list.setAttribute("aria-busy","true");
       stopList = onSnapshot(query(notices, orderBy("createdAt", "desc"), limit(20)), {
         includeMetadataChanges: true
       }, (snapshot) => {
@@ -167,10 +167,10 @@ export function watchNotices(db, uid, sdk, signal) {
             list.insertBefore(card.article, list.children[index] ?? null);
           }
         });
-        status.textContent = active.size ? "" : "등록된 공지사항이 없습니다.";
-      }, () => showStatus(status, "공지사항을 불러오지 못했습니다."));
+        status.textContent = active.size ? "" : "등록된 공지사항이 없습니다.";list.removeAttribute("aria-busy");onReady();
+      }, () => {showStatus(status, "공지사항을 불러오지 못했습니다.");list.removeAttribute("aria-busy");onReady();});
     } else {
-      initialized=false;
+      initialized=false;list.removeAttribute("aria-busy");
       stopList?.();
       stopList = undefined;
       for (const card of cards.values()) card.stop();

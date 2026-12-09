@@ -47,7 +47,7 @@ function teacherFields(data) {
   return { ...record, assigned_grade: grade || null, role: data.role };
 }
 
-export function watchTeacherRoster(app, user) {
+export function watchTeacherRoster(app, user, onReady=()=>{}) {
   const { uid } = user;
   let stopped = false;
   let approved = false;
@@ -157,7 +157,7 @@ export function watchTeacherRoster(app, user) {
     const roster = collection(db, "teachers");
     const accessRef = doc(db, "teacherAccess", uid);
     const settingsRef = doc(db, "teacherSettings", "administrators");
-    workspace = watchWorkspace(db, user, sdk, events.signal);
+    workspace = watchWorkspace(db, user, sdk, events.signal, onReady);
     manitto = watchManitto(db, uid, { doc, onSnapshot, runTransaction, serverTimestamp }, events.signal);
 
     async function write(action, success) {
@@ -259,6 +259,7 @@ export function watchTeacherRoster(app, user) {
       }
       section.hidden = false;
       if (!approved) {
+        if(!snapshot.metadata.fromCache)onReady();
         clearTeachers();
         status.textContent = snapshot.metadata.fromCache
           ? "교사 명단을 보려면 인터넷 연결이 필요합니다."
@@ -292,7 +293,7 @@ export function watchTeacherRoster(app, user) {
       setAdmin(false);
       clearTeachers();
       section.hidden = false;
-      status.textContent = "교사 명단 권한을 확인하지 못했습니다.";
+      status.textContent = "교사 명단 권한을 확인하지 못했습니다.";onReady();
     });
   }
 
@@ -301,7 +302,7 @@ export function watchTeacherRoster(app, user) {
   connect().catch(() => {
     if (stopped) return;
     section.hidden = false;
-    status.textContent = "교사 명단에 연결하지 못했습니다.";
+    status.textContent = "교사 명단에 연결하지 못했습니다.";onReady();
   });
   return () => {
     stopped = true;
