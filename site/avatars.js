@@ -1,10 +1,10 @@
 const options = {
   skin: ["#f4c99f", "#d99469", "#9d6549", "#f5dec9", "#6b4034"],
-  hair: ["#382d35", "#784834", "#c58a49", "#77647f", "#c8bdad", "#b2523d"],
-  outfit: ["#477e75", "#e5a544", "#7666ae", "#d16f7b", "#427eb0", "#b44f46"]
+  hair: ["#382d35", "#784834", "#c58a49", "#77647f", "#c8bdad", "#b2523d","#4d3027","#d982ad","#4267a0","#e6d8b2"],
+  outfit: ["#477e75", "#e5a544", "#7666ae", "#d16f7b", "#427eb0", "#b44f46","#292638","#e9e8e2","#c8ad8b","#75c9b0","#293d67","#e78b46"]
 };
 
-export const avatarOptions = { skin: 5, hair: 6, outfit: 6, presentation: 3, glasses: 3, necklace: 3, gender: 2, hairstyle: 5, clothing: 4, hat: 3 };
+export const avatarOptions = { skin: 5, hair: 10, outfit: 12, presentation: 3, glasses: 7, necklace: 7, gender: 2, hairstyle: 12, clothing: 12, hat: 8 };
 
 export function avatarStyle(id, saved = {}) {
   let seed = 0;
@@ -20,7 +20,7 @@ const rotationState = new WeakMap();
 export function drawAvatar(canvas, style, angle) {
   let state=rotationState.get(canvas);
   if(!state){state={angle:0,style};rotationState.set(canvas,state);
-    if(canvas.id && /profile|teacher-detail/.test(canvas.id)){
+    if(canvas.id && /profile|teacher-detail|my-avatar-preview/.test(canvas.id)){
       canvas.classList.add("avatar-rotatable");canvas.tabIndex=0;canvas.setAttribute("aria-label","캐릭터 회전: 좌우로 드래그하거나 방향키 사용");
       let pointer=null,last=0;
       canvas.addEventListener("pointerdown",e=>{pointer=e.pointerId;last=e.clientX;canvas.setPointerCapture(pointer);});
@@ -92,7 +92,28 @@ export function drawAvatar(canvas, style, angle) {
   }
   if (style.hairstyle === 3) box(-2,-1,17,4,3,2,hair);
   if (style.hairstyle === 4) box(-3.8,-2,9,2,3,7,hair);
-  if (style.hat) { box(-4.2,-2.3,17,8,6.8,1.2,style.hat===1?"#334155":"#d6a35c"); box(-3,3,16.8,6,2,0.6,style.hat===1?"#334155":"#d6a35c"); }
+  if(style.hairstyle===5)box(-1,-3,9,3,2,7,hair);
+  if(style.hairstyle===6){box(-4,-2,11,1.4,6,5,hair);box(2.7,-2,11,1.4,6,5,hair);}
+  if(style.hairstyle===7)for(let x=-3;x<4;x+=2)for(let y=-1;y<4;y+=2)box(x,y,17,1.8,1.8,1.4,hair);
+  if(style.hairstyle===8)box(-2,-1,17,5,5,1.6,hair);
+  if(style.hairstyle===9){box(-5,-1,10,1.5,3,6,hair);box(3.5,-1,10,1.5,3,6,hair);}
+  if(style.hairstyle===10)box(-.8,-1,17,1.8,5,2,hair);
+  if(style.hairstyle===11)box(-3,3.5,14,6,1,1.7,hair);
+  if (style.hat===1||style.hat===2) { box(-4.2,-2.3,17,8,6.8,1.2,style.hat===1?"#334155":"#d6a35c"); box(-3,3,16.8,6,2,0.6,style.hat===1?"#334155":"#d6a35c"); }
+  if(style.hat===3)box(-3.9,-2,17,7.7,6.4,2,"#6754a0");
+  if(style.hat===4)box(-4.5,-2,17.2,8.5,6.5,1.3,"#b45365");
+  if(style.hat===5){box(-4,-2,17,8,6,1.6,"#c7ad82");box(-5,-3,16.7,10,8,.5,"#c7ad82");}
+  if(style.hat===6){box(-4.5,0,12,1.1,3,3,"#31344d");box(3.4,0,12,1.1,3,3,"#31344d");box(-4,0,17.4,8,1,.6,"#31344d");}
+  if(style.hat===7){box(-3,-1,17.5,6,4,.7,"#e9bd54");for(let x=-3;x<3;x+=2)box(x,2,18,1,1,1.5,"#e9bd54");}
+  const patch=(x,z,w,h,paint)=>face([[x,3.3,z],[x+w,3.3,z],[x+w,3.3,z+h],[x,3.3,z+h]],paint);
+  if(style.clothing===4){box(-2,-1.8,9,4,1.5,2,shirt);patch(-1.4,5,2.8,1.2,color(shirt,.7));}
+  if(style.clothing===5){patch(-2,5,1,5,"#34415c");patch(1,5,1,5,"#34415c");patch(-2,4.5,4,2,"#34415c");}
+  if(style.clothing===6||style.clothing===10){patch(-2.6,4.5,1.8,5.5,color(shirt,.7));patch(.7,4.5,1.8,5.5,color(shirt,.7));}
+  if(style.clothing===7)patch(-2,5,4,4.5,color(shirt,.65));
+  if(style.clothing===8)for(let x=-2;x<2;x+=1)for(let z=5;z<10;z+=1)if((x+z)%2===0)patch(x,z,.8,.8,color(shirt,1.35));
+  if(style.clothing===9){patch(-1.5,9,3,1,"#f5f0e7");patch(-.2,7.5,.4,1.5,"#f5f0e7");}
+  if(style.clothing===11)for(let z=5;z<10;z+=1.2)patch(-2.5,z,5,.35,color(shirt,1.35));
+  if(style.necklace>=3){const metal=style.necklace===4?"#e97c9b":"#e9bd54";patch(-.25,7.5,.5,1.2,metal);if(style.necklace===3||style.necklace===6)patch(-.65,8,.95,.35,metal);if(style.necklace===5)patch(-1.4,9.8,2.8,.4,"#292638");}
   if (style.clothing === 2) face([[-2,3.25,9],[2,3.25,9],[2,3.25,8],[-2,3.25,8]],"#ffffff");
   if (style.clothing === 3) face([[-.2,3.25,10],[.2,3.25,10],[.2,3.25,4.5],[-.2,3.25,4.5]],"#ffffff");
   if (style.gender === 1) for(const x of [-2.4,1.5]) face([[x,4.25,12],[x+.7,4.25,12],[x+.7,4.25,12.3],[x,4.25,12.3]],"#d98b86");
@@ -100,8 +121,8 @@ export function drawAvatar(canvas, style, angle) {
     face([[x,4.24,12.55],[x+.85,4.24,12.55],[x+.85,4.24,13.65],[x,4.24,13.65]], "#2f2530");
   }
   if (style.glasses) {
-    const frame = style.glasses === 1 ? "#282632" : "#ba744e";
-    for (const x of [-2.45,.35]) {
+    const frame = ["","#282632","#ba744e","#e9bd54","#e97c9b","#202332","#f4f2ee"][style.glasses];
+    for (const x of [-2.45,.35]) { if(style.glasses===5)face([[x,4.31,12.35],[x+1.75,4.31,12.35],[x+1.75,4.31,14],[x,4.31,14]],frame);
       for (const z of [12.35,13.76]) {
         face([[x,4.3,z],[x+1.75,4.3,z],[x+1.75,4.3,z+.24],[x,4.3,z+.24]],frame);
       }

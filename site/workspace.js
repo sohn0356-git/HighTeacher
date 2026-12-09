@@ -61,7 +61,10 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
   let profileDirty = false;
   let editMode = null;
   const summary = byId("profile-summary");
-  function openEditor(mode) { editMode = mode; profileDirty = false; renderRoster(); if(mode) profile.scrollIntoView({block:"nearest"}); }
+  const editorDialog=byId("profile-editor-dialog");
+  function openEditor(mode) { editMode=mode;profileDirty=false;renderRoster();byId("profile-editor-title").textContent=mode==="avatar"?"캐릭터 수정":"개인정보 수정";byId("random-avatar").hidden=mode!=="avatar";if(mode&&!editorDialog.open)editorDialog.showModal();else if(!mode&&editorDialog.open)editorDialog.close(); }
+  editorDialog.addEventListener("close",()=>{if(editMode)openEditor(null);},{signal});
+  byId("random-avatar").addEventListener("click",()=>{for(const [key,count] of Object.entries(avatarOptions)){if(key==="presentation")continue;profile.elements.namedItem("avatar_"+key).value=Math.floor(Math.random()*count);}profileDirty=true;drawAvatar(avatarPreview,readAvatar());},{signal});
   byId("edit-avatar").addEventListener("click",()=>openEditor("avatar"),{signal});
   byId("edit-info").addEventListener("click",()=>openEditor("info"),{signal});
   byId("cancel-profile").addEventListener("click",()=>openEditor(null),{signal});
@@ -327,7 +330,7 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
         ...(editMode === "avatar" ? { avatar: readAvatar() } : { name: name.trim(), phone: phone.trim() || null, birth_date: birth_date || null, assigned_students: assigned_students.trim() || null, assigned_grade: assigned_grade || null })
       });
       profileDirty = false;
-      editMode = null;
+      editMode = null;if(editorDialog.open)editorDialog.close();
       renderRoster();
       showStatus(personalStatus, "저장했습니다.");
     } catch { showStatus(personalStatus, "내 정보를 저장하지 못했습니다."); }
