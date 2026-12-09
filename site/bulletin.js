@@ -120,7 +120,7 @@ export function watchBulletin(db, user, sdk, signal) {
     const row = document.createElement("tr");
     const overview = document.createElement("button"); overview.type = "button"; overview.className = "cue-overview"; overview.setAttribute("aria-expanded","false");
     const head = row.insertCell(); head.className="cue-summary"; head.colSpan=7; head.append(overview);
-    function refreshOverview(){ const v=Array.from(row.querySelectorAll("[data-cue-cell]"),n=>n.value); overview.replaceChildren(); for(const [cls,value] of [["cue-time",(v[0]||"시간 미정").replace(/\s*~\s*/,"–")],["cue-name",v[2]||"새 순서"],["cue-person",[v[1] ? v[1].replace(/분$/,"")+"분" : "",v[4]].filter(Boolean).join(" · ")],["cue-chevron","⌄"]]){const s=document.createElement("span");s.className=cls;s.textContent=value;overview.append(s);} }
+    function refreshOverview(){ const v=Array.from(row.querySelectorAll("[data-cue-cell]"),n=>n.value); overview.replaceChildren(); for(const [cls,value] of [["cue-time",(v[0]||"시간 미정").replace(/\s*~\s*/,"–")],["cue-name",v[2]||"새 순서"],["cue-person",[v[1] ? v[1].replace(/분$/,"")+"분" : "",v[4]].filter(Boolean).join(" · ")],["cue-chevron","›"]]){const s=document.createElement("span");s.className=cls;s.textContent=value;overview.append(s);} }
     overview.addEventListener("click",()=>{const open=!row.classList.contains("cue-open");row.classList.toggle("cue-open",open);overview.setAttribute("aria-expanded",String(open));});
     columns.forEach((label, i) => {
       const cell = row.insertCell();
