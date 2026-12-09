@@ -89,7 +89,7 @@
         <div class="bulletin-datebar"><label>예배 날짜 <input id="bulletin-date" type="date"></label></div>
         <p id="bulletin-status" role="status">승인된 교사 계정으로 주보를 열 수 있습니다.</p>
         <form id="bulletin-form" class="workspace-form" hidden>
-          <details class="bulletin-meta" open><summary>1. 시간 / 장소 및 제목</summary><label>제목 <input name="title" required maxlength="160"></label><label>시간 / 장소 <input name="place" maxlength="240"></label></details><div class="bulletin-heading"><h2>2. 예배 큐시트</h2><span>순서를 눌러 수정</span></div>
+          <details class="bulletin-meta" open><summary>1. 시간 / 장소 및 제목</summary><label>제목 <input name="title" required maxlength="160"></label><label>시간</label><div class="cue-range"><input type="time" name="service_start" aria-label="예배 시작 시간" required><span>–</span><input type="time" name="service_end" aria-label="예배 종료 시간" required></div><label>장소 <input name="place" maxlength="200"></label></details><div class="bulletin-heading"><h2>2. 예배 큐시트</h2><span>순서를 눌러 수정</span></div>
           <div class="bulletin-table bulletin-editor-table"><table>
             <caption>예배 큐시트</caption>
             <thead><tr><th>시간</th><th>소요</th><th>순서</th><th>내용</th><th>담당자</th><th>비고</th><th>편집</th></tr></thead>
