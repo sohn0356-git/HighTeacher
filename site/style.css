@@ -650,3 +650,19 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 #logout{background:#FFF0F1;color:#A52D42;}
 
 #bulletin-form .bulletin-meta label {margin:8px 0;} #bulletin-form > label {font-weight:600;} #bulletin-form > label textarea {font-weight:400;}
+
+/* Compact bulletin timeline and single-line time range */
+#panel-bulletin .bulletin-editor-table tr {padding:0!important;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+#panel-bulletin .cue-overview {grid-template-columns:minmax(98px,max-content) minmax(0,1fr) 16px;column-gap:10px;row-gap:3px;padding:14px 0!important;min-height:60px;align-items:center;}
+#panel-bulletin .cue-time {white-space:nowrap;font-size:clamp(11px,3.2vw,14px);font-variant-numeric:tabular-nums;letter-spacing:-.04em;}
+#panel-bulletin .cue-name {font-size:15px;line-height:1.3;overflow-wrap:anywhere;}
+#panel-bulletin .cue-person {font-size:12px;line-height:1.3;}
+#panel-bulletin .cue-open {padding-bottom:14px!important;}
+#panel-bulletin .cue-open td[data-label="시간"] {grid-column:1/-1;}
+#panel-bulletin .cue-range {display:grid;grid-template-columns:minmax(0,1fr) 12px minmax(0,1fr);align-items:center;gap:6px;}
+#panel-bulletin .cue-range input {width:100%;min-width:0;padding:8px 5px;font-size:14px;min-height:42px;}
+#panel-bulletin .cue-range span {text-align:center;color:var(--muted);}
+#panel-bulletin input[readonly] {background:var(--primary-light);color:var(--primary);border-color:transparent;font-weight:700;}
+#panel-bulletin .cue-open td:not(.cue-summary) {padding:0 2px!important;}
+#panel-bulletin .cue-open td[data-label="편집"] {grid-column:1/-1;}
+#panel-bulletin .cue-open td:last-child button {background:#fff0f1;color:#a52d42;min-height:36px;width:auto;padding:0 14px;}
