@@ -125,6 +125,10 @@ export function watchBulletin(db, user, sdk, signal) {
   function addRow(values = columns.map(() => ""), teacherId = "") {
     if (rows.children.length >= 24) return;
     const row = document.createElement("tr");
+    const overview = document.createElement("button"); overview.type = "button"; overview.className = "cue-overview"; overview.setAttribute("aria-expanded","false");
+    const head = row.insertCell(); head.className="cue-summary"; head.colSpan=7; head.append(overview);
+    function refreshOverview(){ const v=Array.from(row.querySelectorAll("[data-cue-cell]"),n=>n.value); overview.replaceChildren(); for(const [cls,value] of [["cue-time",v[0]||"시간 미정"],["cue-name",v[2]||"새 순서"],["cue-person",[v[1],v[4]].filter(Boolean).join(" · ")],["cue-chevron","⌄"]]){const s=document.createElement("span");s.className=cls;s.textContent=value;overview.append(s);} }
+    overview.addEventListener("click",()=>{const open=!row.classList.contains("cue-open");row.classList.toggle("cue-open",open);overview.setAttribute("aria-expanded",String(open));});
     columns.forEach((label, i) => {
       const cell = row.insertCell();
       cell.dataset.label = label;
@@ -142,6 +146,7 @@ export function watchBulletin(db, user, sdk, signal) {
         select.addEventListener("change", () => {
           const teacher = teachers.find(({ id }) => id === select.value);
           if (teacher) input.value = teacher.name;
+          refreshOverview(); markDirty(true);
         });
         cell.append(select);
       }
@@ -151,6 +156,8 @@ export function watchBulletin(db, user, sdk, signal) {
     remove.textContent = "삭제";
     remove.addEventListener("click", () => { row.remove(); markDirty(true); });
     row.insertCell().append(remove);
+    row.addEventListener("input",refreshOverview);
+    refreshOverview();
     rows.append(row);
     return row;
   }
@@ -209,6 +216,7 @@ export function watchBulletin(db, user, sdk, signal) {
     const row = addRow();
     if (!row) return;
     markDirty(true);
+    row.classList.add("cue-open"); row.querySelector(".cue-overview").setAttribute("aria-expanded","true");
     row.querySelector("[data-cue-cell]").focus();
   }, { signal });
   byId("bulletin-export").addEventListener("click", () => exportPng(readForm(), dateKey), { signal });
