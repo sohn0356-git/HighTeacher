@@ -51,7 +51,9 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
   let tasks = [];
   let completions = [];
   const profileDo=byId("profile-do-list");
-  function occurrences(from,to){const result=[];const done=new Set(completions.map(x=>x.id));for(const t of tasks){if(!t.repeat||t.repeat==="none"){if(t.date>=from&&t.date<=to)result.push(t);continue;}for(let d=new Date(from+"T00:00:00Z");d.toISOString().slice(0,10)<=to;d.setUTCDate(d.getUTCDate()+1)){const date=d.toISOString().slice(0,10);if(date<t.date)continue;const start=new Date(t.date+"T00:00:00Z");const delta=Math.round((d-start)/86400000);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();if(t.repeat==="daily"||(t.repeat==="weekly"&&delta%7===0)||(t.repeat==="monthly"&&d.getUTCDate()===Math.min(start.getUTCDate(),last)))result.push({...t,date,occurrence:true,done:done.has(t.id+"_"+date)});}}return result;}
+  const taskStates={todo:"To do",doing:"Doing",done:"Done",canceled:"Canceled"};
+  const stateOf=t=>t?.status in taskStates?t.status:t?.done?"done":"todo";
+  function occurrences(from,to){const result=[];const records=new Map(completions.map(x=>[x.id,x]));for(const t of tasks){if(!t.repeat||t.repeat==="none"){if(t.date>=from&&t.date<=to)result.push(t);continue;}for(let d=new Date(from+"T00:00:00Z");d.toISOString().slice(0,10)<=to;d.setUTCDate(d.getUTCDate()+1)){const date=d.toISOString().slice(0,10);if(date<t.date)continue;const start=new Date(t.date+"T00:00:00Z");const delta=Math.round((d-start)/86400000);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();if(t.repeat==="daily"||(t.repeat==="weekly"&&delta%7===0)||(t.repeat==="monthly"&&d.getUTCDate()===Math.min(start.getUTCDate(),last)))result.push({...t,date,occurrence:true,status:records.has(t.id+"_"+date)?(records.get(t.id+"_"+date).status||"done"):"todo",done:false});}}return result;}
   let teachers = [];
   let requests = [];
   let cues = [];
@@ -97,7 +99,7 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
       const key = month.value + "-" + String(day).padStart(2, "0");
       const hasEvents = days.some((event) => event.date === key);
       const hasTasks = visibleTasks.some(task=>task.date===key);
-      const button = element("button");button.append(element("span",day));const dots=element("span");dots.className="calendar-dots";if(hasEvents){const d=element("i");d.className="event-dot";dots.append(d);}if(hasTasks){const d=element("i");d.className=visibleTasks.some(t=>t.date===key&&!t.done)?"task-dot":"done-dot";dots.append(d);}button.append(dots);if(key===seoulToday())button.classList.add("calendar-today");
+      const button = element("button");button.append(element("span",day));const dots=element("span");dots.className="calendar-dots";if(hasEvents){const d=element("i");d.className="event-dot";dots.append(d);}if(hasTasks){const d=element("i");d.className=visibleTasks.some(t=>t.date===key&&["todo","doing"].includes(stateOf(t)))?"task-dot":"done-dot";dots.append(d);}button.append(dots);if(key===seoulToday())button.classList.add("calendar-today");
       button.type = "button";
       button.setAttribute("aria-label", key + (hasEvents ? " 일정 있음" : ""));
       button.setAttribute("aria-pressed", String(selectedDate === key));
@@ -110,7 +112,7 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
       });
       grid.append(button);
     }
-    for (const t of visibleTasks.filter(t=>t.date===selectedDate)) daily.append(element("li",t.title+(t.done?" · Done":"")));
+    for (const t of visibleTasks.filter(t=>t.date===selectedDate)) daily.append(element("li",t.title+" · "+taskStates[stateOf(t)]));
     for (const item of days.filter((event) => event.date === selectedDate)) {
       daily.append(element("li", [item.time,item.title,item.place].filter(Boolean).join(" · ")));
     }
@@ -122,8 +124,17 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
     const names=new Map(teachers.map(t=>[t.id,t.name]));
     const line=task=>{
       const item=element("li");item.className="assigned-task";const head=element("div");head.className="task-heading";head.append(element("strong",task.title));
-      if(task.done){const badge=element("span","Done");badge.className="task-done";head.append(badge);}
-      else if(task.assignees.includes(teacherId)){const close=element("button","✓");close.setAttribute("aria-label","완료하기");close.title="완료하기";close.type="button";close.className="task-close";close.addEventListener("click",async()=>{close.disabled=true;try{if(task.occurrence)await setDoc(doc(db,"taskCompletions",task.id+"_"+task.date),{taskId:task.id,date:task.date,doneBy:user.uid,doneAt:serverTimestamp()});else await updateDoc(doc(db,"teacherTasks",task.id),{done:true,doneBy:user.uid,doneAt:serverTimestamp()});}catch{showStatus(calendarStatus,"완료 처리하지 못했어요. 접근 권한을 확인해 주세요.");byId("profile-do-status").textContent="완료 처리하지 못했어요.";close.disabled=false;}});head.append(close);}
+      const current=stateOf(task);
+      if(task.assignees.includes(teacherId)){
+        const picker=element("select");picker.className="task-state";picker.dataset.state=current;picker.setAttribute("aria-label",task.title+" 상태");
+        for(const [value,label] of Object.entries(taskStates)){const opt=element("option",label);opt.value=value;picker.append(opt);}picker.value=current;
+        picker.addEventListener("change",async()=>{const status=picker.value;picker.disabled=true;try{
+          if(task.occurrence)await setDoc(doc(db,"taskCompletions",task.id+"_"+task.date),{taskId:task.id,date:task.date,status,doneBy:user.uid,doneAt:serverTimestamp()});
+          else await updateDoc(doc(db,"teacherTasks",task.id),{status,done:status==="done",doneBy:user.uid,doneAt:serverTimestamp()});
+          picker.dataset.state=status;
+        }catch{picker.value=current;showStatus(calendarStatus,"상태를 저장하지 못했어요.");byId("profile-do-status").textContent="상태를 저장하지 못했어요.";}finally{picker.disabled=false;}});
+        head.append(picker);
+      }else{const badge=element("span",taskStates[current]);badge.className="task-state";badge.dataset.state=current;head.append(badge);}
       item.append(head,element("small",task.date+" · "+task.assignees.map(id=>names.get(id)||"교사").join(" · ")));if(task.detail)item.append(element("p",task.detail));return item;
     };
     taskList.replaceChildren();let previous="";
