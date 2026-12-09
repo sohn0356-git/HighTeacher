@@ -41,20 +41,34 @@ function renderBulletinArtwork(data, date, compact=false) {
   const context = canvas.getContext("2d");
   const width = compact ? 1124 : 1184;
   canvas.width = width;
-  context.font = (compact ? '23px' : '18px') + ' "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+  context.font = (compact ? '25px' : '18px') + ' "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+  const homeWidths=[184,70,154,342,170,200];
+  const tableWidths=compact?homeWidths:widths;
   const blocks = [
     { values: [date + "  " + data.title], columns: [1120], color: "#ffffff", ink: "#252638" },
     { values: [data.place], columns: [1120], color: "#ffffff" },
-    { values: columns, columns: widths, color: "#F0EDFF" },
-    ...data.rows.map(({ cells: values }, index) => ({ values, columns: widths, color: index >= 3 && index <= 14 ? "#fff8e5" : "#ffffff" })),
+    { values: columns, columns: tableWidths, color: "#F0EDFF" },
+    ...data.rows.map(({ cells: values }, index) => ({ values, columns: tableWidths, color: index >= 3 && index <= 14 ? "#fff8e5" : "#ffffff" })),
     { values: ["광고\n" + data.announcements], columns: [1120], color: "#edf4ef" },
     { values: ["특이사항\n" + data.notes], columns: [1120], color: "#ffffff" }
   ].map((block) => {
-    const lines = block.values.map((value, i) => wrap(context, value, block.columns[i] - 20));
-    return { ...block, lines, height: Math.max(...lines.map((cell) => cell.length)) * (compact ? 30 : 25) + 20 };
+    const lines = block.values.map((value, i) => {
+      if(!compact)return wrap(context,value,block.columns[i]-20);
+      if(block.values.length===6 && [0,1,2,4].includes(i))return value.split("\n");
+      const max=block.columns[i]-12;
+      return value.split("\n").flatMap(paragraph=>{
+        const result=[];let line="";
+        for(const word of paragraph.split(/\s+/)){
+          const next=line?line+" "+word:word;
+          if(line&&context.measureText(next).width>max){result.push(line);line=word;}else line=next;
+        }
+        result.push(line);return result;
+      });
+    });
+    return { ...block, lines, height: Math.max(...lines.map((cell) => cell.length)) * (compact ? 32 : 25) + 20 };
   });
   canvas.height = blocks.reduce((total, block) => total + block.height, compact ? 8 : 48);
-  context.font = (compact ? '23px' : '18px') + ' "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+  context.font = (compact ? '25px' : '18px') + ' "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, width, canvas.height);
   let y = compact ? 4 : 24;
@@ -67,7 +81,7 @@ function renderBulletinArtwork(data, date, compact=false) {
       context.strokeStyle = "#c5d2ca";
       context.strokeRect(x + .5, y + .5, cellWidth, block.height);
       context.fillStyle = block.ink || "#252638";
-      cell.forEach((line, i) => context.fillText(line, x + 10, y + (compact ? 30 : 28) + i * (compact ? 30 : 25)));
+      cell.forEach((line, i) => {const px=x+(compact?6:10),py=y+(compact?32:28)+i*(compact?32:25);if(compact)context.fillText(line,px,py,cellWidth-12);else context.fillText(line,px,py);});
       x += cellWidth;
     });
     y += block.height;
@@ -327,24 +341,7 @@ export function renderHomeBulletin(data, sunday, message) {
   }, sunday, true);
   preview.className = "bulletin-artwork";
   preview.setAttribute("role", "img");
-  preview.setAttribute("aria-label", sunday + " " + text(data.title) + " 주보 PNG 미리보기");
-  const zoomButton = document.createElement("button");
-  zoomButton.type="button"; zoomButton.className="bulletin-zoom-trigger"; zoomButton.setAttribute("aria-label","주보 확대 보기"); zoomButton.append(preview);
-  zoomButton.addEventListener("click",()=>{
-    const dialog=document.createElement("dialog"); dialog.className="bulletin-zoom";
-    const close=document.createElement("button"); close.type="button"; close.className="bulletin-zoom-close"; close.textContent="×"; close.setAttribute("aria-label","닫기");
-    const scroll=document.createElement("div"); scroll.className="bulletin-zoom-scroll";
-    const image=document.createElement("img"); image.src=preview.toDataURL("image/png"); image.alt="주보 확대 이미지"; image.draggable=false; dialog.style.setProperty("--bulletin-ratio",String(preview.width/preview.height));
-    let scale=1.15,x=0,y=0,previous=null; const pointers=new Map();
-    const render=()=>{const w=scroll.clientWidth,h=scroll.clientHeight,iw=image.offsetWidth,ih=image.offsetHeight; const mx=Math.max(0,(iw*scale-w)/2),my=Math.max(0,(ih*scale-h)/2); x=Math.max(-mx,Math.min(mx,x));y=Math.max(-my,Math.min(my,y));image.style.transform="translate("+x+"px,"+y+"px) scale("+scale+")";};
-    const metrics=()=>{const p=[...pointers.values()];return p.length>=2?{x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2,d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}:p[0]?{...p[0],d:0}:null;};
-    scroll.addEventListener("pointerdown",e=>{scroll.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});previous=metrics();});
-    scroll.addEventListener("pointermove",e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});const next=metrics();if(previous&&next){if(next.d&&previous.d){const old=scale;scale=Math.max(1,Math.min(5,scale*next.d/previous.d));const r=scroll.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;x=next.x-cx-(previous.x-cx-x)*scale/old;y=next.y-cy-(previous.y-cy-y)*scale/old;}else{x+=next.x-previous.x;y+=next.y-previous.y;}render();}previous=next;});
-    const release=e=>{pointers.delete(e.pointerId);previous=metrics();};scroll.addEventListener("pointerup",release);scroll.addEventListener("pointercancel",release);scroll.addEventListener("lostpointercapture",release);
-    scroll.addEventListener("dblclick",()=>{scale=scale>1?1:2.5;x=y=0;render();});
-    close.onclick=()=>dialog.close(); dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});dialog.addEventListener("close",()=>{dialog.remove();zoomButton.focus();});
-    scroll.append(image); dialog.append(scroll,close); document.body.append(dialog); dialog.showModal();requestAnimationFrame(render);
-  });
-  content.append(zoomButton);
+  preview.setAttribute("aria-label", sunday + " " + text(data.title) + " 주보");
+  content.append(preview);
 
 }
