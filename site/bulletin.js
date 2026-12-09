@@ -204,7 +204,7 @@ export function watchBulletin(db, user, sdk, signal) {
         typeof row?.teacherId === "string" ? row.teacherId : "");
       if (!rows.children.length) addRow();
       form.hidden = false;
-      status.textContent = saved ? "" : "주보 템플릿입니다. 편집하고 저장하면 교사 홈에 반영됩니다.";
+      status.textContent = "";
     }, () => { if (enabled && dateKey === selected) status.textContent = "주보를 불러오지 못했습니다."; });
   }
 
@@ -322,7 +322,22 @@ export function renderHomeBulletin(data, sunday, message) {
   preview.className = "bulletin-artwork";
   preview.setAttribute("role", "img");
   preview.setAttribute("aria-label", sunday + " " + text(data.title) + " 주보 PNG 미리보기");
-  content.append(preview);
+  const zoomButton = document.createElement("button");
+  zoomButton.type="button"; zoomButton.className="bulletin-zoom-trigger"; zoomButton.setAttribute("aria-label","주보 확대 보기"); zoomButton.append(preview);
+  zoomButton.addEventListener("click",()=>{
+    const dialog=document.createElement("dialog"); dialog.className="bulletin-zoom";
+    const toolbar=document.createElement("div"); toolbar.className="bulletin-zoom-toolbar";
+    const close=document.createElement("button"); close.type="button"; close.textContent="닫기 ×";
+    const zoom=document.createElement("button"); zoom.type="button"; zoom.textContent="확대 +";
+    const shrink=document.createElement("button"); shrink.type="button"; shrink.textContent="축소 −";
+    const scroll=document.createElement("div"); scroll.className="bulletin-zoom-scroll";
+    const image=document.createElement("img"); image.src=preview.toDataURL("image/png"); image.alt="주보 확대 이미지";
+    let scale=1; const resize=()=>{image.style.width=(scale*100)+"%";};
+    zoom.onclick=()=>{scale=Math.min(4,scale+.5);resize();}; shrink.onclick=()=>{scale=Math.max(1,scale-.5);resize();};
+    close.onclick=()=>dialog.close(); dialog.addEventListener("close",()=>{dialog.remove();zoomButton.focus();});
+    toolbar.append(shrink,zoom,close); scroll.append(image); dialog.append(toolbar,scroll); document.body.append(dialog); resize(); dialog.showModal();
+  });
+  content.append(zoomButton);
 
   const detail = document.createElement("details");
   detail.className = "bulletin-text";

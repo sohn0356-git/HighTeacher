@@ -223,7 +223,7 @@ export function watchWorkspace(db, user, sdk, signal) {
     if (sunday === homeSunday) return;
     clearHomeBulletin();
     homeSunday = sunday;
-    renderHomeBulletin(bulletinTemplate(), sunday, "주보 템플릿");
+    renderHomeBulletin(bulletinTemplate(), sunday, "");
     stopHomeBulletin = onSnapshot(doc(db, "bulletins", sunday), { includeMetadataChanges: true }, async (snapshot) => {
       if (signal.aborted || !approved || homeSunday !== sunday || snapshot.metadata.fromCache) return;
       const sequence = ++bulletinSequence;
@@ -237,10 +237,10 @@ export function watchWorkspace(db, user, sdk, signal) {
       const previous = await previousBulletin(db, sdk, sunday).catch(() => null);
       if (signal.aborted || !approved || sequence !== bulletinSequence) return;
       renderHomeBulletin(bulletinTemplate(previous), sunday,
-        previous ? "이전 주보를 바탕으로 한 템플릿" : "주보 템플릿");
+        previous ? "" : "");
     }, () => {
       if (!signal.aborted && approved && homeSunday === sunday) {
-        renderHomeBulletin(bulletinTemplate(), sunday, "주보를 불러오지 못했습니다. 기본 템플릿을 표시합니다.");
+        renderHomeBulletin(bulletinTemplate(), sunday, "주보를 불러오지 못했습니다.");
       }
     });
   }
