@@ -36,7 +36,7 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
   month.value = seoulToday().slice(0, 7);
   const grid = element("div");
   grid.className = "calendar-grid";
-  const daily = element("ul");
+  const daily = element("ul");daily.classList.add("calendar-selected-list");
   const calendarHead=element("div");calendarHead.className="calendar-head";const addTask=element("button","＋");addTask.type="button";addTask.className="calendar-add";addTask.setAttribute("aria-label","할 일 추가");addTask.title="할 일 추가";calendarHead.append(month,addTask);byId("calendar").replaceChildren(calendarHead,grid,daily);
   const taskDialog=byId("task-dialog");
   function openTask(date){if(!approved)return;taskForm.elements.namedItem("date").value=date;if(!taskDialog.open)taskDialog.showModal();taskForm.elements.namedItem("title").focus();}
@@ -116,17 +116,15 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
       grid.append(button);
     }
     if(selectedDate && selectedDate.startsWith(month.value)){const heading=element("li",selectedDate+" 일정");heading.className="calendar-day-heading";daily.append(heading);if(!visibleTasks.some(t=>t.date===selectedDate)&&!days.some(t=>t.date===selectedDate))daily.append(element("li","등록된 일정이 없어요."));}
-    for (const t of visibleTasks.filter(t=>t.date===selectedDate)){const li=element("li");li.dataset.taskState=stateOf(t);li.append(element("strong",t.title),document.createTextNode(" · "+taskStates[stateOf(t)]));daily.append(li);}
+    const dayLine=taskLine();for (const t of visibleTasks.filter(t=>t.date===selectedDate))daily.append(dayLine(t));
     for (const item of days.filter((event) => event.date === selectedDate)) {
-      daily.append(element("li", [item.time,item.title,item.place].filter(Boolean).join(" · ")));
+      const row=element("li");row.className="calendar-event-card";row.append(element("strong",item.title),element("small",[item.time,item.place].filter(Boolean).join(" · ")));daily.append(row);
     }
   }
 
-  function renderTasks() {
-    renderCalendar();
-    const today=seoulToday();const end=new Date(today+"T00:00:00Z");end.setUTCDate(end.getUTCDate()+90);const horizon=end.toISOString().slice(0,10);const sorted=[...occurrences(today,horizon),...tasks.filter(t=>(!t.repeat||t.repeat==="none")&&t.date>horizon)].sort((a,b)=>a.date.localeCompare(b.date));
+  function taskLine(){
     const names=new Map(teachers.map(t=>[t.id,t.name]));
-    const line=task=>{
+    return task=>{
       const item=element("li");item.className="assigned-task";const head=element("div");head.className="task-heading";head.append(element("strong",task.title));
       const current=stateOf(task);
       item.dataset.taskState=current;
@@ -136,12 +134,18 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
         picker.addEventListener("change",async()=>{const status=picker.value;picker.disabled=true;try{
           if(task.occurrence)await setDoc(doc(db,"taskCompletions",task.id+"_"+task.date),{taskId:task.id,date:task.date,status,doneBy:user.uid,doneAt:serverTimestamp()});
           else await updateDoc(doc(db,"teacherTasks",task.id),{status,done:status==="done",doneBy:user.uid,doneAt:serverTimestamp()});
-          picker.dataset.state=status;
+          picker.dataset.state=status;item.dataset.taskState=status;
         }catch{picker.value=current;showStatus(calendarStatus,"상태를 저장하지 못했어요.");byId("profile-do-status").textContent="상태를 저장하지 못했어요.";}finally{picker.disabled=false;}});
         head.append(picker);
       }else{const badge=element("span",taskStates[current]);badge.className="task-state";badge.dataset.state=current;head.append(badge);}
       item.append(head,element("small",task.date+" · "+task.assignees.map(id=>names.get(id)||"교사").join(" · ")));if(task.detail)item.append(element("p",task.detail));return item;
     };
+  }
+
+  function renderTasks() {
+    renderCalendar();
+    const today=seoulToday();const end=new Date(today+"T00:00:00Z");end.setUTCDate(end.getUTCDate()+90);const horizon=end.toISOString().slice(0,10);const sorted=[...occurrences(today,horizon),...tasks.filter(t=>(!t.repeat||t.repeat==="none")&&t.date>horizon)].sort((a,b)=>a.date.localeCompare(b.date));
+    const line=taskLine();
     taskList.replaceChildren();let previous="";
     for(const task of sorted){if(task.date!==previous){const date=element("li",new Intl.DateTimeFormat("ko-KR",{month:"long",day:"numeric",weekday:"short",timeZone:"UTC"}).format(new Date(task.date+"T00:00:00Z")));date.className="task-date";taskList.append(date);previous=task.date;}taskList.append(line(task));}
     if(!sorted.length)taskList.append(element("li","다가오는 할 일이 없어요."));
