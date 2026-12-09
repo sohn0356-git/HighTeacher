@@ -153,12 +153,12 @@ export function createTeacherMeadow() {
   const picture = document.getElementById("teacher-detail-avatar");
   let selected;
   let sourceButton;
-  let actors = new Map();let stories=new Map();
+  let actors = new Map();let stories=new Map();let whisperSelf=null;const whisper=document.getElementById("teacher-whisper");document.addEventListener("teacher-whisper-access",e=>{whisperSelf=e.detail;whisper.hidden=!whisperSelf||!selected||selected===whisperSelf;});whisper.addEventListener("click",()=>{const id=selected;dialog.close();document.dispatchEvent(new CustomEvent("teacher-story",{detail:id}));});
   function updateStory(actor){const body=stories.get(actor.teacher.id);actor.bubble.hidden=!body;actor.bubble.textContent=body||"";}
   document.addEventListener("teacher-stories",e=>{stories=e.detail;for(const actor of actors.values())updateStory(actor);});
 
   function showTeacher(teacher) {
-    name.textContent = teacher.name;
+    name.textContent = teacher.name;whisper.hidden=!whisperSelf||teacher.id===whisperSelf;
     drawAvatar(picture, avatarStyle(teacher.id, teacher.avatar));
     const fields = [
       ["역할", teacher.role === "admin" ? "관리자" : "교사"],

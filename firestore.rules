@@ -161,6 +161,18 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
+    match /teacherWhispers/{id} {
+      allow read: if approvedTeacher() && get(/databases/$(database)/documents/teacherAccess/$(request.auth.uid)).data.teacherId in resource.data.participants;
+      allow create: if approvedTeacher()
+        && request.resource.data.keys().hasOnly(['body','teacherId','recipientId','participants','author','createdAt'])
+        && shortText(request.resource.data.body,1000) && request.resource.data.body.size()>0
+        && profileOwner(request.resource.data.teacherId)
+        && request.resource.data.recipientId is string
+        && request.resource.data.recipientId != request.resource.data.teacherId
+        && request.resource.data.participants == [request.resource.data.teacherId,request.resource.data.recipientId]
+        && request.resource.data.author == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+    }
     match /teacherMessages/{id} {
       allow read: if approvedTeacher();
       allow create: if approvedTeacher()
