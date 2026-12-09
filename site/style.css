@@ -666,3 +666,6 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 #panel-bulletin .cue-open td:not(.cue-summary) {padding:0 2px!important;}
 #panel-bulletin .cue-open td[data-label="편집"] {grid-column:1/-1;}
 #panel-bulletin .cue-open td:last-child button {background:#fff0f1;color:#a52d42;min-height:36px;width:auto;padding:0 14px;}
+
+#panel-bulletin .bulletin-editor-table tr.cue-open {padding-bottom:24px!important;}
+#panel-bulletin .cue-open td:last-child button {margin-bottom:8px;}
