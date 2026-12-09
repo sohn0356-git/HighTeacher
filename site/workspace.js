@@ -270,7 +270,7 @@ export function watchWorkspace(db, user, sdk, signal) {
       approved = allowed;
       eventForm.hidden = taskForm.hidden = !approved;
       month.disabled = !approved;
-      bulletin.setEnabled(approved);
+      bulletin.setEnabled(approved && admin);
       notices.setAccess(approved);
       social.setAccess(approved, teacherId);
       if (approved) {
@@ -363,6 +363,7 @@ export function watchWorkspace(db, user, sdk, signal) {
     setRoster(value) { teachers = value; social.setRoster(value); bulletin.setRoster(value); renderRoster(); },
     setAdmin(value) {
       admin = value;
+      bulletin.setEnabled(approved && admin);
       notices.setAdmin(value);
       stopRequests?.();
       stopRequests = undefined;

@@ -84,22 +84,8 @@
         
         <p id="calendar-status" role="status">승인된 교사 계정으로 일정과 할 일을 열 수 있습니다.</p>
       </section>
-      <section id="panel-bulletin" class="tab-panel" role="tabpanel" aria-labelledby="tab-materials" tabindex="0" hidden>
-        <h1>주보</h1>
-        <div class="bulletin-datebar"><label>예배 날짜 <input id="bulletin-date" type="date"></label></div>
-        <p id="bulletin-status" role="status">승인된 교사 계정으로 주보를 열 수 있습니다.</p>
-        <form id="bulletin-form" class="workspace-form" hidden>
-          <details class="bulletin-meta" open><summary>1. 시간 / 장소 및 제목</summary><label>제목 <input name="title" required maxlength="160"></label><label>시간</label><div class="cue-range"><input type="time" name="service_start" aria-label="예배 시작 시간" required><span>–</span><input type="time" name="service_end" aria-label="예배 종료 시간" required></div><label>장소 <input name="place" maxlength="200"></label></details><div class="bulletin-heading"><h2>2. 예배 큐시트</h2><span>순서를 눌러 수정</span></div>
-          <div class="bulletin-table bulletin-editor-table"><table>
-            <caption>예배 큐시트</caption>
-            <thead><tr><th>시간</th><th>소요</th><th>순서</th><th>내용</th><th>담당자</th><th>비고</th><th>편집</th></tr></thead>
-            <tbody id="bulletin-rows"></tbody>
-          </table></div>
-          <button id="bulletin-add" type="button">순서 추가</button>
-          <label>3. 광고 <textarea name="announcements" maxlength="3000" rows="4"></textarea></label><label>4. 특이사항 (선생님들 광고) <textarea name="notes" maxlength="3000" rows="3"></textarea></label><div class="bulletin-actions"><button type="submit">주보 저장</button><button id="bulletin-export" type="button">PNG 내보내기</button></div>
-        </form>
-      </section>
-      <section id="panel-teachers" class="tab-panel" role="tabpanel" aria-labelledby="tab-teachers" tabindex="0" hidden>
+      <section id="panel-preparation" class="tab-panel" role="tabpanel" aria-labelledby="tab-materials" tabindex="0" hidden><h1>나의 준비</h1><h2>이번 주 예배 순서</h2><ul id="my-cues"></ul><h2>함께할 일</h2><ul id="my-tasks"></ul></section>
+     <section id="panel-teachers" class="tab-panel" role="tabpanel" aria-labelledby="tab-teachers" tabindex="0" hidden>
         <h1>우리 교사들</h1><section id="community"><h2>이야기 나누기</h2><p id="community-status" role="status">승인된 교사 계정으로 참여할 수 있어요.</p><div id="community-feed"></div><form id="community-form" class="workspace-form" hidden><label>메시지<textarea name="body" required maxlength="1000" rows="2" placeholder="선생님들과 이야기를 나눠보세요"></textarea></label><button type="submit">보내기</button></form></section><h2>교사 캐릭터</h2><p id="guest-roster" hidden>교사 명단은 로그인 후 볼 수 있습니다.</p>
         <div id="general-roster"></div>
       </section>
@@ -125,8 +111,8 @@
           </form>
           <h3>맡은 역할과 할 일</h3>
           <p id="my-role"></p>
-          <ul id="my-cues"></ul>
-          <ul id="my-tasks"></ul>
+          
+          
         </section>
         <div class="account-actions">
           <button id="back-to-login" type="button" hidden>로그인으로 돌아가기</button>
@@ -137,7 +123,7 @@
       <div class="bottom-tabs" role="tablist" aria-label="교사 공간 메뉴">
         <button id="tab-home" type="button" role="tab" aria-controls="panel-home" aria-selected="true"><span aria-hidden="true">⌂</span>홈</button>
         <button id="tab-schedule" type="button" role="tab" aria-controls="panel-schedule" aria-selected="false" tabindex="-1"><span aria-hidden="true">▦</span>일정</button>
-        <button id="tab-materials" type="button" role="tab" aria-controls="panel-bulletin" aria-selected="false" tabindex="-1"><span aria-hidden="true">▤</span>주보</button>
+        <button id="tab-materials" type="button" role="tab" aria-controls="panel-preparation" aria-selected="false" tabindex="-1"><span aria-hidden="true">✓</span>나의 준비</button>
         <button id="tab-teachers" type="button" role="tab" aria-controls="panel-teachers" aria-selected="false" tabindex="-1"><span aria-hidden="true">♙</span>소통</button>
         <button id="tab-more" type="button" role="tab" aria-controls="panel-more" aria-selected="false" tabindex="-1"><span aria-hidden="true">♙</span>내 프로필</button>
       </div>
@@ -151,7 +137,7 @@
         <div class="home-shortcuts">
           <button type="button" data-open-tab="admin-accounts">Google 계정 연결 <span aria-hidden="true">→</span></button>
           <button type="button" data-open-tab="admin-teachers">교사 명단 관리 <span aria-hidden="true">→</span></button>
-          <button type="button" data-open-tab="admin-notices">공지사항 작성 <span aria-hidden="true">→</span></button>
+          <button type="button" data-open-tab="admin-bulletin">온라인주보 편집 <span aria-hidden="true">→</span></button><button type="button" data-open-tab="admin-notices">공지사항 작성 <span aria-hidden="true">→</span></button>
           <button type="button" data-open-tab="admin-manitto">주간 마니또 <span aria-hidden="true">→</span></button>
         </div>
       </section>
@@ -186,12 +172,28 @@
         <ol id="manitto-results" aria-label="마니또 결과"></ol>
         </div>
       </section>
+      <section id="panel-bulletin" class="tab-panel" role="tabpanel" aria-labelledby="tab-admin-bulletin" tabindex="0" hidden>
+        <h1>주보</h1>
+        <div class="bulletin-datebar"><label>예배 날짜 <input id="bulletin-date" type="date"></label></div>
+        <p id="bulletin-status" role="status">승인된 교사 계정으로 주보를 열 수 있습니다.</p>
+        <form id="bulletin-form" class="workspace-form" hidden>
+          <details class="bulletin-meta" open><summary>1. 시간 / 장소 및 제목</summary><label>제목 <input name="title" required maxlength="160"></label><label>시간</label><div class="cue-range"><input type="time" name="service_start" aria-label="예배 시작 시간" required><span>–</span><input type="time" name="service_end" aria-label="예배 종료 시간" required></div><label>장소 <input name="place" maxlength="200"></label></details><div class="bulletin-heading"><h2>2. 예배 큐시트</h2><span>순서를 눌러 수정</span></div>
+          <div class="bulletin-table bulletin-editor-table"><table>
+            <caption>예배 큐시트</caption>
+            <thead><tr><th>시간</th><th>소요</th><th>순서</th><th>내용</th><th>담당자</th><th>비고</th><th>편집</th></tr></thead>
+            <tbody id="bulletin-rows"></tbody>
+          </table></div>
+          <button id="bulletin-add" type="button">순서 추가</button>
+          <label>3. 광고 <textarea name="announcements" maxlength="3000" rows="4"></textarea></label><label>4. 특이사항 (선생님들 광고) <textarea name="notes" maxlength="3000" rows="3"></textarea></label><div class="bulletin-actions"><button type="submit">주보 저장</button><button id="bulletin-export" type="button">PNG 내보내기</button></div>
+        </form>
+      </section>
+ 
       <div class="bottom-tabs" role="tablist" aria-label="관리자 메뉴">
         <button id="tab-admin-home" type="button" role="tab" aria-controls="panel-admin-home" aria-selected="true"><span aria-hidden="true">⌂</span>홈</button>
         <button id="tab-admin-accounts" type="button" role="tab" aria-controls="panel-admin-accounts" aria-selected="false" tabindex="-1"><span aria-hidden="true">♙</span>계정</button>
         <button id="tab-admin-teachers" type="button" role="tab" aria-controls="panel-admin-teachers" aria-selected="false" tabindex="-1"><span aria-hidden="true">♧</span>교사</button>
         <button id="tab-admin-notices" type="button" role="tab" aria-controls="panel-admin-notices" aria-selected="false" tabindex="-1"><span aria-hidden="true">▤</span>공지</button>
-        <button id="tab-admin-manitto" type="button" role="tab" aria-controls="panel-admin-manitto" aria-selected="false" tabindex="-1"><span aria-hidden="true">✦</span>마니또</button>
+        <button id="tab-admin-bulletin" type="button" role="tab" aria-controls="panel-bulletin" aria-selected="false" tabindex="-1"><span aria-hidden="true">▤</span>주보</button><button id="tab-admin-manitto" type="button" role="tab" aria-controls="panel-admin-manitto" aria-selected="false" tabindex="-1"><span aria-hidden="true">✦</span>마니또</button>
       </div>
     </section>
     <section id="teacher-roster" aria-labelledby="roster-title" hidden>
