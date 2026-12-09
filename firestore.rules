@@ -56,8 +56,9 @@ service cloud.firestore {
 
     function validTeacher(record) {
       let fields = ['name', 'birth_date', 'phone', 'assigned_class', 'role'];
-      return record.keys().hasAll(fields) && record.keys().hasOnly(fields.concat(["avatar"]))
+      return record.keys().hasAll(fields) && record.keys().hasOnly(fields.concat(["avatar", "assigned_grade"]))
         && (!("avatar" in record) || validAvatar(record.avatar))
+        && record.get("assigned_grade", null) in [null, "고1", "고2", "고3"]
         && record.name is string && record.name.size() > 0 && record.name.size() <= 100
         && (record.birth_date == null
           || (record.birth_date is string && record.birth_date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))

@@ -105,6 +105,7 @@ export function createTeacherMeadow() {
     drawAvatar(picture, avatarStyle(teacher.id, teacher.avatar));
     const fields = [
       ["역할", teacher.role === "admin" ? "관리자" : "교사"],
+      ["담당 학년", teacher.assigned_grade ?? (/^고[123]$/.test(teacher.assigned_class ?? "") ? teacher.assigned_class : null)],
       ["담당반", teacher.assigned_class], ["생년월일", teacher.birth_date], ["전화번호", teacher.phone]
     ];
     info.replaceChildren();

@@ -44,7 +44,10 @@
         <h1 id="home-title" tabindex="-1">교사 홈</h1>
         <section id="home-bulletin" class="home-feature" aria-labelledby="home-bulletin-title">
           <div class="home-feature-heading">
-            <h2 id="home-bulletin-title">이번 주 주보</h2>
+            <div>
+              <p id="home-bulletin-date"></p>
+              <h2 id="home-bulletin-title">돌아오는 주일 주보</h2>
+            </div>
             <button type="button" data-open-tab="bulletin">주보 탭</button>
           </div>
           <p id="home-bulletin-status">교사 계정으로 로그인하면 주보를 볼 수 있습니다.</p>
@@ -69,7 +72,13 @@
         <form id="task-form" class="workspace-form" hidden>
           <label>할 일 <input name="title" maxlength="120" required></label>
           <label>마감일 <input name="date" type="date" required></label>
-          <label>@ 담당 교사 <select name="assignees" multiple required></select></label>
+          <div id="task-mentions" class="mention-field">
+            <label for="task-mention-input">담당 교사</label>
+            <div id="task-mention-chips"></div>
+            <input id="task-mention-input" type="text" placeholder="@이름을 입력하세요" autocomplete="off"
+              role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="task-mention-options">
+            <ul id="task-mention-options" role="listbox" hidden></ul>
+          </div>
           <label>내용 <textarea name="detail" maxlength="1000"></textarea></label>
           <button type="submit">할 일 올리기</button>
         </form>
@@ -201,6 +210,7 @@
             <label>이름 <input name="name" required maxlength="100"></label>
             <label>생년월일 <input name="birth_date" type="date"></label>
             <label>전화번호 <input name="phone" type="tel" maxlength="30"></label>
+            <label>담당 학년 <select name="assigned_grade"><option value="">미정</option><option value="고1">고1</option><option value="고2">고2</option><option value="고3">고3</option></select></label>
             <label>담당반 <input name="assigned_class" maxlength="100"></label>
             <label>명단 역할
               <select name="role"><option value="teacher">교사</option><option value="admin">관리자</option></select>

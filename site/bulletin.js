@@ -8,6 +8,26 @@ export function seoulToday() {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date());
 }
 
+export function bulletinTemplate(previous) {
+  const order = Array.isArray(previous?.rows) && previous.rows.length
+    ? previous.rows.map((row) => [row?.c0, row?.c1, row?.c2].map((value) => typeof value === "string" ? value : ""))
+    : ["예배 준비", "예배의 부름", "찬양", "대표기도", "성경봉독", "설교", "봉헌", "광고", "축도"]
+      .map((label) => ["", "", label]);
+  return {
+    title: "고등2부 주일예배", place: typeof previous?.place === "string" ? previous.place : "",
+    announcements: "", notes: "",
+    rows: order.slice(0, 24).map(([c0, c1, c2]) => ({ c0, c1, c2 }))
+  };
+}
+
+export async function previousBulletin(db, sdk, date) {
+  const { collection, documentId, getDocsFromServer, limit, orderBy, query, where } = sdk;
+  const key = documentId();
+  const result = await getDocsFromServer(query(collection(db, "bulletins"),
+    where(key, "<", date), orderBy(key, "desc"), limit(1)));
+  return result.docs[0]?.data();
+}
+
 function wrap(context, value, width) {
   return value.split("\n").flatMap((paragraph) => {
     const lines = [];
@@ -144,11 +164,16 @@ export function watchBulletin(db, user, sdk, signal) {
     if (!enabled || !chosen) return;
     date.value = dateKey;
     const selected = dateKey;
-    stop = onSnapshot(doc(db, "bulletins", selected), { includeMetadataChanges: true }, (snapshot) => {
+    let snapshotVersion = 0;
+    stop = onSnapshot(doc(db, "bulletins", selected), { includeMetadataChanges: true }, async (snapshot) => {
       if (!enabled || dateKey !== selected || snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
       if (dirty || saving) return;
-      const data = snapshot.data();
-      baseline = data?.revision ?? 0;
+      const token = ++snapshotVersion;
+      const saved = snapshot.data();
+      const fallback = !saved ? await previousBulletin(db, sdk, selected).catch(() => null) : null;
+      if (!enabled || dateKey !== selected || token !== snapshotVersion || signal.aborted || dirty || saving) return;
+      const data = saved ?? bulletinTemplate(fallback);
+      baseline = saved?.revision ?? 0;
       for (const key of ["title", "place", "announcements", "notes"]) {
         inputs(key).value = data?.[key] ?? (key === "title" ? "고등2부 예배" : "");
       }
@@ -157,7 +182,7 @@ export function watchBulletin(db, user, sdk, signal) {
         typeof row?.teacherId === "string" ? row.teacherId : "");
       if (!rows.children.length) addRow();
       form.hidden = false;
-      status.textContent = "";
+      status.textContent = saved ? "" : "주보 템플릿입니다. 편집하고 저장하면 교사 홈에 반영됩니다.";
     }, () => { if (enabled && dateKey === selected) status.textContent = "주보를 불러오지 못했습니다."; });
   }
 
@@ -250,7 +275,12 @@ export function watchBulletin(db, user, sdk, signal) {
 export function renderHomeBulletin(data, sunday, message) {
   const content = byId("home-bulletin-content");
   content.replaceChildren();
-  byId("home-bulletin-status").textContent = data ? "" : message;
+  byId("home-bulletin-status").textContent = message || "";
+  const period = byId("home-bulletin-date");
+  period.textContent = sunday
+    ? new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", weekday: "short", timeZone: "UTC" })
+      .format(new Date(sunday + "T00:00:00Z"))
+    : "";
   if (!data) return;
 
   function appendText(parent, tag, value) {

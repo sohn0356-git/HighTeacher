@@ -1,7 +1,7 @@
 import { avatarOptions, avatarStyle, drawAvatar } from "./avatars.js?v=local";
 import { weekOf } from "./manitto.js?v=local";
 import { watchNotices } from "./notices.js?v=local";
-import { renderHomeBulletin, seoulToday, watchBulletin } from "./bulletin.js?v=local";
+import { bulletinTemplate, previousBulletin, renderHomeBulletin, seoulToday, watchBulletin } from "./bulletin.js?v=local";
 
 const byId = (id) => document.getElementById(id);
 function element(tag, content) {
@@ -50,6 +50,10 @@ export function watchWorkspace(db, user, sdk, signal) {
   let requested = false;
   let profileDirty = false;
   let selectedDate = seoulToday();
+  let stopHomeBulletin;
+  let homeSunday;
+  let bulletinSequence = 0;
+  const mentions = createMentionPicker(signal);
 
   const values = (form) => Object.fromEntries(new FormData(form));
   const showStatus = (node, message) => { if (!signal.aborted) node.textContent = message; };
@@ -109,14 +113,7 @@ export function watchWorkspace(db, user, sdk, signal) {
   }
 
   function renderRoster() {
-    const select = taskForm.elements.namedItem("assignees");
-    const selected = new Set(Array.from(select.selectedOptions, (option) => option.value));
-    select.replaceChildren(...teachers.map(({ id, name, assigned_class }) => {
-      const option = element("option", "@" + name + (assigned_class ? " · " + assigned_class : ""));
-      option.value = id;
-      option.selected = selected.has(id);
-      return option;
-    }));
+    mentions.setTeachers(teachers);
     const self = teachers.find(({ id }) => id === teacherId);
     profile.hidden = !approved || !self;
     if (!profileDirty) {
@@ -128,7 +125,7 @@ export function watchWorkspace(db, user, sdk, signal) {
       }
     }
     byId("my-role").textContent = self
-      ? [self.role === "admin" ? "관리자" : "교사", self.assigned_class].filter(Boolean).join(" · ")
+      ? [self.role === "admin" ? "관리자" : "교사", self.assigned_grade, self.assigned_class !== self.assigned_grade ? self.assigned_class : null].filter(Boolean).join(" · ")
       : "";
     renderTasks();
     myCues.replaceChildren(...cues.filter((row) => teacherId && row?.teacherId === teacherId)
@@ -149,7 +146,7 @@ export function watchWorkspace(db, user, sdk, signal) {
       placeholder.value = "";
       select.append(placeholder);
       for (const teacher of teachers) {
-        const option = element("option", [teacher.name, teacher.assigned_class].filter(Boolean).join(" · "));
+        const option = element("option", [teacher.name, teacher.assigned_grade, teacher.assigned_class !== teacher.assigned_grade ? teacher.assigned_class : null].filter(Boolean).join(" · "));
         option.value = teacher.id;
         select.append(option);
       }
@@ -189,6 +186,47 @@ export function watchWorkspace(db, user, sdk, signal) {
     }
   }
 
+  function clearHomeBulletin() {
+    stopHomeBulletin?.();
+    stopHomeBulletin = undefined;
+    homeSunday = undefined;
+    bulletinSequence++;
+    cues = [];
+  }
+
+  function refreshHomeBulletin() {
+    if (!approved || signal.aborted) return;
+    const sunday = weekOf(seoulToday()).sunday;
+    if (sunday === homeSunday) return;
+    clearHomeBulletin();
+    homeSunday = sunday;
+    renderHomeBulletin(bulletinTemplate(), sunday, "주보 템플릿");
+    stopHomeBulletin = onSnapshot(doc(db, "bulletins", sunday), { includeMetadataChanges: true }, async (snapshot) => {
+      if (signal.aborted || !approved || homeSunday !== sunday || snapshot.metadata.fromCache) return;
+      const sequence = ++bulletinSequence;
+      const saved = snapshot.data();
+      cues = saved?.rows ?? [];
+      renderRoster();
+      if (saved) {
+        renderHomeBulletin(saved, sunday, "");
+        return;
+      }
+      const previous = await previousBulletin(db, sdk, sunday).catch(() => null);
+      if (signal.aborted || !approved || sequence !== bulletinSequence) return;
+      renderHomeBulletin(bulletinTemplate(previous), sunday,
+        previous ? "이전 주보를 바탕으로 한 템플릿" : "주보 템플릿");
+    }, () => {
+      if (!signal.aborted && approved && homeSunday === sunday) {
+        renderHomeBulletin(bulletinTemplate(), sunday, "주보를 불러오지 못했습니다. 기본 템플릿을 표시합니다.");
+      }
+    });
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refreshHomeBulletin();
+  }, { signal });
+  const weekClock = window.setInterval(refreshHomeBulletin, 60000);
+
   function setAccess(access, serverConfirmed = true) {
     const allowed = Boolean(access);
     const nextId = access?.teacherId;
@@ -212,26 +250,17 @@ export function watchWorkspace(db, user, sdk, signal) {
       if (approved) {
         eventForm.elements.namedItem("date").value = selectedDate;
         taskForm.elements.namedItem("date").value = selectedDate;
-        const sunday = weekOf(seoulToday()).sunday;
         listeners = [
           readCollection("calendarEvents", (items) => { days = items; renderCalendar(); }, calendarStatus),
-          readCollection("teacherTasks", (items) => { tasks = items; renderTasks(); }, calendarStatus),
-          onSnapshot(doc(db, "bulletins", sunday), { includeMetadataChanges: true }, (snapshot) => {
-            if (signal.aborted || !approved || snapshot.metadata.fromCache) return;
-            const bulletinData = snapshot.data();
-            cues = bulletinData?.rows ?? [];
-            renderHomeBulletin(bulletinData, sunday, "이번 주 주보가 아직 등록되지 않았습니다.");
-            renderRoster();
-          }, () => {
-            if (!signal.aborted && approved) renderHomeBulletin(null, sunday, "이번 주 주보를 불러오지 못했습니다.");
-          })
+          readCollection("teacherTasks", (items) => { tasks = items; renderTasks(); }, calendarStatus)
         ];
+        refreshHomeBulletin();
       } else {
         listeners.splice(0).forEach((stop) => stop());
         days = [];
         tasks = [];
-        cues = [];
-        renderHomeBulletin(null, null, "교사 계정으로 로그인하면 주보를 볼 수 있습니다.");
+        clearHomeBulletin();
+        renderHomeBulletin(bulletinTemplate(), weekOf(seoulToday()).sunday, "기본 주보 템플릿");
       }
     }
     if (!approved) bulletinStatus.textContent = "승인된 교사 계정으로 주보를 열 수 있습니다.";
@@ -273,8 +302,11 @@ export function watchWorkspace(db, user, sdk, signal) {
       if (path === "calendarEvents") fields.place = data.get("place").trim();
       else {
         fields.detail = data.get("detail").trim();
-        fields.assignees = data.getAll("assignees");
-        if (!fields.assignees.length) return;
+        fields.assignees = mentions.selectedIds();
+        if (!fields.assignees.length) {
+          calendarStatus.textContent = "담당 교사를 한 명 이상 선택해 주세요.";
+          return;
+        }
       }
       const button = form.querySelector("button");
       button.disabled = true;
@@ -282,6 +314,7 @@ export function watchWorkspace(db, user, sdk, signal) {
         await addDoc(collection(db, path), fields);
         if (!signal.aborted) {
           form.reset();
+          if (form === taskForm) mentions.clear();
           form.elements.namedItem("date").value = selectedDate;
           showStatus(calendarStatus, "저장했습니다.");
         }
@@ -314,7 +347,10 @@ export function watchWorkspace(db, user, sdk, signal) {
     stop() {
       bulletin.setEnabled(false);
       notices.stop();
-      renderHomeBulletin(null, null, "교사 계정으로 로그인하면 주보를 볼 수 있습니다.");
+      clearHomeBulletin();
+      window.clearInterval(weekClock);
+      mentions.clear();
+      renderHomeBulletin(bulletinTemplate(), weekOf(seoulToday()).sunday, "기본 주보 템플릿");
       listeners.forEach((stop) => stop());
       stopRequests?.();
       personal.hidden = profile.hidden = eventForm.hidden = taskForm.hidden = true;
@@ -326,5 +362,122 @@ export function watchWorkspace(db, user, sdk, signal) {
         personalStatus, byId("my-role")]) node.replaceChildren();
       byId("calendar").replaceChildren();
     }
+  };
+}
+
+function createMentionPicker(signal) {
+  const field = byId("task-mentions");
+  const input = byId("task-mention-input");
+  const tray = byId("task-mention-chips");
+  const popup = byId("task-mention-options");
+  const selected = new Set();
+  let teachers = [];
+  let matches = [];
+  let active = -1;
+
+  function close() {
+    popup.hidden = true;
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+    active = -1;
+  }
+
+  function highlight(index) {
+    active = index;
+    Array.from(popup.children).forEach((option, i) => {
+      option.setAttribute("aria-selected", String(i === active));
+    });
+    const option = popup.children[active];
+    if (option) {
+      input.setAttribute("aria-activedescendant", option.id);
+      option.scrollIntoView({ block: "nearest" });
+    } else input.removeAttribute("aria-activedescendant");
+  }
+
+  function renderChips() {
+    tray.replaceChildren();
+    for (const teacher of teachers) {
+      if (!selected.has(teacher.id)) continue;
+      const button = element("button", "@" + teacher.name + " ×");
+      button.type = "button";
+      button.setAttribute("aria-label", teacher.name + " 태그 제거");
+      button.addEventListener("click", () => {
+        selected.delete(teacher.id);
+        renderChips();
+        input.focus();
+      });
+      tray.append(button);
+    }
+  }
+
+  function choose(teacher) {
+    selected.add(teacher.id);
+    input.value = "";
+    input.focus();
+    close();
+    renderChips();
+  }
+
+  function updateSuggestions() {
+    const query = input.value.trim();
+    if (!query.startsWith("@")) { close(); return; }
+    const needle = query.slice(1).replace(/\s/g, "").toLocaleLowerCase("ko");
+    matches = teachers.filter(({ id, name }) =>
+      !selected.has(id) && name.replace(/\s/g, "").toLocaleLowerCase("ko").includes(needle)
+    ).slice(0, 12);
+    popup.replaceChildren();
+    popup.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+    if (!matches.length) {
+      const empty = element("li", "해당하는 교사가 없습니다.");
+      empty.setAttribute("role", "presentation");
+      popup.append(empty);
+      input.removeAttribute("aria-activedescendant");
+      active = -1;
+      return;
+    }
+    matches.forEach((teacher, index) => {
+      const option = element("li");
+      option.id = "task-mentioned-" + index;
+      option.setAttribute("role", "option");
+      option.append(element("strong", "@" + teacher.name));
+      const grade = teacher.assigned_grade ?? (/^고[123]$/.test(teacher.assigned_class ?? "") ? teacher.assigned_class : null);
+      if (grade) option.append(element("small", grade));
+      option.addEventListener("pointerdown", (event) => event.preventDefault());
+      option.addEventListener("click", () => choose(teacher));
+      popup.append(option);
+    });
+    highlight(-1);
+  }
+
+  input.addEventListener("input", updateSuggestions, { signal });
+  input.addEventListener("focus", updateSuggestions, { signal });
+  input.addEventListener("keydown", (event) => {
+    if (event.isComposing || popup.hidden) return;
+    if (event.key === "Escape") { event.preventDefault(); close(); }
+    if ((event.key === "ArrowDown" || event.key === "ArrowUp") && matches.length) {
+      event.preventDefault();
+      const offset = event.key === "ArrowDown" ? 1 : -1;
+      highlight((Math.max(active, offset < 0 ? 0 : -1) + offset + matches.length) % matches.length);
+    }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      if (matches[active]) choose(matches[active]);
+      else if (matches.length === 1) choose(matches[0]);
+    }
+  }, { signal });
+  field.addEventListener("focusout", (event) => {
+    if (!field.contains(event.relatedTarget)) close();
+  }, { signal });
+
+  return {
+    setTeachers(value) {
+      teachers = value;
+      for (const id of selected) if (!teachers.some((teacher) => teacher.id === id)) selected.delete(id);
+      renderChips();
+      if (!popup.hidden) updateSuggestions();
+    },
+    selectedIds: () => [...selected],
+    clear() { selected.clear(); input.value = ""; close(); renderChips(); }
   };
 }

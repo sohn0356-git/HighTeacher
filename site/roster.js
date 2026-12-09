@@ -42,7 +42,9 @@ function teacherFields(data) {
   if (!record.name || !["teacher", "admin"].includes(data.role)) {
     throw new Error("이름과 역할을 확인해 주세요.");
   }
-  return { ...record, role: data.role };
+  const grade = data.assigned_grade ?? (/^고[123]$/.test(record.assigned_class ?? "") ? record.assigned_class : null);
+  if (grade && !["고1", "고2", "고3"].includes(grade)) throw new Error("담당 학년을 확인해 주세요.");
+  return { ...record, assigned_grade: grade || null, role: data.role };
 }
 
 export function watchTeacherRoster(app, user) {
@@ -89,8 +91,11 @@ export function watchTeacherRoster(app, user) {
 
   function editTeacher(teacher) {
     editingId = teacher.id;
-    for (const key of [...Object.keys(limits), "role"]) {
+    for (const key of [...Object.keys(limits), "assigned_grade", "role"]) {
       form.elements.namedItem(key).value = teacher[key] ?? "";
+    }
+    if (teacher.assigned_grade === undefined && /^고[123]$/.test(teacher.assigned_class ?? "")) {
+      form.elements.namedItem("assigned_grade").value = teacher.assigned_class;
     }
     cancel.hidden = false;
     save.textContent = "변경 저장";
@@ -109,7 +114,8 @@ export function watchTeacherRoster(app, user) {
       name.textContent = teacher.name;
       const details = document.createElement("p");
       details.textContent = [
-        teacher.role === "admin" ? "관리자" : "교사", teacher.assigned_class,
+        teacher.role === "admin" ? "관리자" : "교사", teacher.assigned_grade,
+        teacher.assigned_class !== teacher.assigned_grade ? teacher.assigned_class : null,
         teacher.birth_date, teacher.phone
       ].filter(Boolean).join(" · ");
       row.append(name, details);

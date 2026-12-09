@@ -1,4 +1,6 @@
 import { config } from "./config.js?v=local";
+import { bulletinTemplate, renderHomeBulletin, seoulToday } from "./bulletin.js?v=local";
+import { weekOf } from "./manitto.js?v=local";
 import { watchTeacherRoster } from "./roster.js?v=local";
 
 const login = document.querySelector("#login");
@@ -102,6 +104,7 @@ backToLogin.addEventListener("click", () => {
   skipLogin.focus();
 });
 
+renderHomeBulletin(bulletinTemplate(), weekOf(seoulToday()).sunday, "기본 주보 템플릿");
 renderView();
 if (guest) finishLoading();
 const status = document.querySelector("#status");
