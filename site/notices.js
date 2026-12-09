@@ -32,6 +32,8 @@ export function watchNotices(db, uid, sdk, signal) {
     article.className = "notice-card";
     const title = element("h3");
     const body = element("p");
+    const meta = element("time"); meta.className="notice-date";
+    const heading=element("div");heading.className="notice-heading";heading.append(title,meta);
     const footer = element("div");
     footer.className = "notice-reactions";
     const toggle = element("button", "☺");
@@ -104,11 +106,12 @@ export function watchNotices(db, uid, sdk, signal) {
       });
     }, () => showStatus(status, "공감 수를 불러오지 못했습니다."));
     footer.append(toggle, counts, palette);
-    article.append(title, body, footer);
+    article.append(heading, body, footer);
 
     function update(value) {
       title.textContent = value.title;
       body.textContent = value.body;
+      const date=value.createdAt?.toDate?.();meta.textContent=date?new Intl.DateTimeFormat("ko-KR",{month:"numeric",day:"numeric",timeZone:"Asia/Seoul"}).format(date):"";
     }
     update(item);
     return { article, update, stop };
