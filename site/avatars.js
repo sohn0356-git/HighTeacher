@@ -17,7 +17,7 @@ export function avatarStyle(id, saved = {}) {
 }
 
 const rotationState = new WeakMap();
-export function drawAvatar(canvas, style, angle) {
+export function drawAvatar(canvas, style, angle, gait=0) {
   let state=rotationState.get(canvas);
   if(!state){state={angle:0,style};rotationState.set(canvas,state);
     if(canvas.id && /profile|teacher-detail|my-avatar-preview/.test(canvas.id)){
@@ -60,12 +60,13 @@ export function drawAvatar(canvas, style, angle) {
   const hair = options.hair[style.hair];
   const shirt = options.outfit[style.outfit];
   for (const x of [-3, 0]) {
-    box(x, -.1, 0, 2.5, 3.6, 1.15, "#303345");
-    box(x+.1,.1,1.15,2.3,3.1,.35,"#45485a");
-    box(x, 0, 1.5, 2.5, 3, 3, "#45566a");
+    const stride=gait*(x<0?1:-1),lift=Math.max(0,stride)*.35;
+    box(x, -.1+stride, lift, 2.5, 3.6, 1.15, "#303345");
+    box(x+.1,.1+stride,1.15+lift,2.3,3.1,.35,"#45485a");
+    box(x, stride*.55, 1.5+lift, 2.5, 3, 3, "#45566a");
   }
-  box(-4.4, -.3, 5.5, 1.8, 2.3, 3.8, shirt);
-  box(-4.3, -.2, 4.1, 1.6, 2.1, 1.5, skin);
+  box(-4.4, -.3-gait*.65, 5.5, 1.8, 2.3, 3.8, shirt);
+  box(-4.3, -.2-gait, 4.1, 1.6, 2.1, 1.5, skin);
   box(-3, -.8, 4, 5.6, 4, 6.5, shirt);
   if (style.clothing === 1) {
     face([[-1.2,3.24,10],[.9,3.24,10],[-.25,3.24,8.5]], "#fff1d4");
@@ -80,8 +81,8 @@ export function drawAvatar(canvas, style, angle) {
     face([[-1.75,3.29,9.8],[-.2,3.29,8.3],[1.45,3.29,9.8],[.96,3.29,9.8],[-.2,3.29,8.7],[-1.3,3.29,9.8]], metal);
     box(-.5,3.2,7.8,.65,.25,.65,metal);
   }
-  box(2.5, -.3, 5.5, 1.8, 2.3, 3.8, shirt);
-  box(2.6, -.2, 4.1, 1.6, 2.1, 1.5, skin);
+  box(2.5, -.3+gait*.65, 5.5, 1.8, 2.3, 3.8, shirt);
+  box(2.6, -.2+gait, 4.1, 1.6, 2.1, 1.5, skin);
   box(-3.6, -1.8, 10.4, 7, 6, 5.6, skin);
   box(-3.1,-1.5,10,6,5.4,.5,skin);
   box(-3.9,.2,11.6,.5,1.5,1.6,skin);
@@ -208,13 +209,15 @@ export function createTeacherMeadow() {
         if(actor.x===undefined){actor.x=(i%cols)*cell+(cell-w)/2;actor.y=Math.floor(i/cols)*154+12;actor.angle=Math.random()*Math.PI*2;actor.speed=10+Math.random()*15;actor.turn=0;}
         actor.tile.style.width=w+"px";
         actor.x=Math.max(0,Math.min(width-w,actor.x));actor.y=Math.max(0,Math.min(height-h,actor.y));
-        if(!dialog.open&&!reduced.matches&&!document.hidden&&!actor.tile.matches(":hover,:focus-within")){
+        let moving=false;
+        if(!dialog.open&&!reduced.matches&&!document.hidden&&!actor.tile.matches(":focus-visible")){
           if(now>actor.turn){actor.angle+=(Math.random()-.5)*Math.PI*2;actor.speed=Math.random()<.22?0:10+Math.random()*16;actor.turn=now+1200+Math.random()*3000;}
           const nx=actor.x+Math.cos(actor.angle)*actor.speed*dt,ny=actor.y+Math.sin(actor.angle)*actor.speed*dt;
           if(nx<0||nx>width-w||ny<0||ny>height-h){actor.angle+=Math.PI*.7;actor.turn=now+500;}
           else if(all.some(other=>other!==actor&&other.x!==undefined&&Math.abs(nx-other.x)<w+3&&Math.abs(ny-other.y)<h)){actor.angle+=Math.PI*(.6+Math.random()*.8);actor.turn=now+400;}
-          else{actor.x=nx;actor.y=ny;}
+          else{actor.x=nx;actor.y=ny;moving=actor.speed>0;}
         }
+        if(now-(actor.lastDraw||0)>85){const heading=moving?Math.atan2(-Math.cos(actor.angle)+Math.sin(actor.angle),Math.cos(actor.angle)+Math.sin(actor.angle))+Math.PI/2:(actor.heading??0);actor.heading=heading;actor.lastDraw=now;drawAvatar(actor.canvas,avatarStyle(actor.teacher.id,actor.teacher.avatar),heading,moving?Math.sin(now/1000*Math.PI*3.6)*1.35:0);}
         actor.tile.style.transform="translate("+actor.x+"px,"+actor.y+"px)";
       });
     }
