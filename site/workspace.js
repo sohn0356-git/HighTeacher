@@ -119,7 +119,7 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
     if(selectedDate && selectedDate.startsWith(month.value)){const heading=element("li",selectedDate+" 일정");heading.className="calendar-day-heading";daily.append(heading);if(!visibleTasks.some(t=>t.date===selectedDate)&&!calendarItems.some(t=>t.date===selectedDate))daily.append(element("li","등록된 일정이 없어요."));}
     const dayLine=taskLine();for (const t of visibleTasks.filter(t=>t.date===selectedDate).sort((a,b)=>(a.time||"").localeCompare(b.time||"")))daily.append(dayLine(t));
     for (const item of calendarItems.filter((event) => event.date === selectedDate).sort((a,b)=>(a.time||"").localeCompare(b.time||""))) {
-      const row=element("li");row.className="calendar-event-card";row.append(element("strong",item.isMeeting?"모임 · "+item.title:item.title),element("small",[item.time,item.place].filter(Boolean).join(" · ")));daily.append(row);
+      const row=element("li");row.className="calendar-event-card";row.append(element("strong",item.isMeeting?"모임 · "+item.title:item.title),element("small",[item.time,item.place].filter(Boolean).join(" · ")));if(item.isMeeting)row.append(meetingStatusControl(db,user,sdk,item,teacherId,calendarStatus));daily.append(row);
     }
   }
 
@@ -567,6 +567,7 @@ function createMentionPicker(signal) {
   };
 }
 
+function meetingStatusControl(db,user,sdk,meeting,teacherId,statusNode){const states={todo:"To do",doing:"Doing",done:"Done",canceled:"Canceled"};const current=Object.hasOwn(states,meeting.status)?meeting.status:"todo";const editable=meeting.author===user.uid||(meeting.invitees||[]).includes(teacherId);const control=element(editable?"select":"span",editable?undefined:states[current]);control.className="task-state";control.dataset.state=current;if(editable){control.setAttribute("aria-label",meeting.title+" 상태");for(const [value,label] of Object.entries(states)){const option=element("option",label);option.value=value;control.append(option);}control.value=current;control.addEventListener("change",async()=>{control.disabled=true;try{await sdk.updateDoc(sdk.doc(db,"teacherMeetings",meeting.id),{status:control.value});}catch{control.value=current;statusNode.textContent="모임 상태를 저장하지 못했어요.";}finally{control.disabled=false;}});}return control;}
 function watchSocial(db,user,sdk,signal,onMeetings=()=>{}) {
   const {collection,doc,onSnapshot,addDoc,setDoc,serverTimestamp,query,orderBy,limit,where}=sdk;
   const feed=byId("community-feed"), list=byId("poll-list"), chat=byId("community-form"), poll=byId("poll-form");
@@ -617,7 +618,7 @@ function watchSocial(db,user,sdk,signal,onMeetings=()=>{}) {
     if(!upcoming.length)list.append(element("p",showPast?"지난 모임이 없어요.":"예정된 모임이 없어요."));
     for(const p of upcoming){
       const item=element("article");item.className="meeting-card";item.append(element("h3",p.title),element("p",p.date+" · "+p.time+(p.place?" · "+p.place:"")));
-      const avatars=element("div");avatars.className="meeting-avatars";for(const id of p.invitees||[])avatars.append(avatar(id));item.append(avatars,element("small",(p.invitees||[]).map(name).join(" · ")));
+      const avatars=element("div");avatars.className="meeting-avatars";for(const id of p.invitees||[])avatars.append(avatar(id));item.append(avatars,element("small",(p.invitees||[]).map(name).join(" · ")),meetingStatusControl(db,user,sdk,p,ownTeacherId,pollStatus));
       const invited=(p.invitees||[]).includes(ownTeacherId);const choices=element("div");choices.className="meeting-responses";item.append(choices);list.append(item);
       const buttons=invited?["yes","no"].map((v,i)=>{const b=element("button",i?"불참":"참여");b.type="button";b.disabled=showPast;b.addEventListener("click",async()=>{try{await setDoc(doc(db,"teacherMeetings",p.id,"responses",user.uid),{teacherId:ownTeacherId,choice:v});}catch{pollStatus.textContent="참여 여부를 저장하지 못했어요.";}});choices.append(b);return b;}):[];
       const count=element("small");item.append(count);
