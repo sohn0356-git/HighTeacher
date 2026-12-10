@@ -196,9 +196,13 @@ export function createTeacherMeadow() {
   let frame=0,last=0,zoom=1;
   const shell=document.getElementById("meadow-shell"),viewport=document.getElementById("meadow-viewport");
   const worldW=760,worldH=660;
-  function applyZoom(){const scale=Math.min(1,viewport.clientWidth/worldW)*zoom;meadow.style.width=worldW+"px";meadow.style.height=worldH+"px";meadow.style.transform="scale("+scale+")";viewport.style.height=Math.ceil(worldH*scale)+"px";meadow.style.left=Math.max(0,(viewport.clientWidth-worldW*scale)/2)+"px";viewport.style.setProperty("--map-width",Math.ceil(worldW*scale)+"px");document.getElementById("meadow-out").disabled=zoom<=.65;document.getElementById("meadow-in").disabled=zoom>=2;}
-  document.getElementById("meadow-out").addEventListener("click",()=>{zoom=Math.max(.65,zoom-.2);applyZoom();});
-  document.getElementById("meadow-in").addEventListener("click",()=>{zoom=Math.min(2,zoom+.2);applyZoom();});
+  function applyZoom(){const scale=Math.min(1,viewport.clientWidth/worldW)*zoom;meadow.style.width=worldW+"px";meadow.style.height=worldH+"px";meadow.style.transform="scale("+scale+")";viewport.style.height=Math.ceil(worldH*scale)+"px";meadow.style.left=Math.max(0,(viewport.clientWidth-worldW*scale)/2)+"px";}
+  let pinch=null, suppressClickUntil=0;
+  const distance=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  viewport.addEventListener("touchstart",e=>{if(e.touches.length===2){pinch={distance:distance(e.touches),zoom};suppressClickUntil=Date.now()+500;e.preventDefault();}},{passive:false});
+  viewport.addEventListener("touchmove",e=>{if(e.touches.length===2&&pinch){e.preventDefault();zoom=Math.max(.65,Math.min(2,pinch.zoom*distance(e.touches)/Math.max(1,pinch.distance)));applyZoom();suppressClickUntil=Date.now()+500;}},{passive:false});
+  for(const type of ["touchend","touchcancel"])viewport.addEventListener(type,e=>{if(pinch&&e.touches.length<2){pinch=null;suppressClickUntil=Date.now()+500;}});
+  viewport.addEventListener("click",e=>{if(Date.now()<suppressClickUntil){e.preventDefault();e.stopImmediatePropagation();}},true);
   new ResizeObserver(applyZoom).observe(viewport);
 
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -213,12 +217,12 @@ export function createTeacherMeadow() {
       const all=[...actors.values()];
       all.forEach((actor,i)=>{
         const w=Math.min(100,cell-4),h=140;
-        if(actor.x===undefined){actor.x=Math.random()*(width-w);actor.y=Math.random()*(height-h);actor.angle=Math.random()*Math.PI*2;actor.speed=65+Math.random()*45;actor.turn=0;}
+        if(actor.x===undefined){actor.x=Math.random()*(width-w);actor.y=Math.random()*(height-h);actor.angle=Math.random()*Math.PI*2;actor.speed=24+Math.random()*14;actor.turn=0;}
         actor.tile.style.width=w+"px";
         actor.x=Math.max(0,Math.min(width-w,actor.x));actor.y=Math.max(0,Math.min(height-h,actor.y));
         let moving=false;
         if(!dialog.open&&!reduced.matches&&!document.hidden&&!actor.tile.matches(":focus-visible")){
-          if(now>actor.turn){actor.angle+=(Math.random()-.5)*Math.PI*2;actor.speed=65+Math.random()*45;actor.turn=now+2200+Math.random()*3500;}
+          if(now>actor.turn){actor.angle+=(Math.random()-.5)*Math.PI*2;actor.speed=24+Math.random()*14;actor.turn=now+2200+Math.random()*3500;}
           const nx=actor.x+Math.cos(actor.angle)*actor.speed*dt,ny=actor.y+Math.sin(actor.angle)*actor.speed*dt;
           if(nx<0||nx>width-w||ny<0||ny>height-h){actor.angle+=Math.PI*.7;actor.turn=now+500;}
           
@@ -257,7 +261,7 @@ export function createTeacherMeadow() {
         canvas.setAttribute("aria-hidden", "true");
         const label = document.createElement("span");
         button.append(canvas, label);
-        const bubble=document.createElement("button");bubble.type="button";bubble.className="teacher-story-bubble";bubble.hidden=true;bubble.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("teacher-story",{detail:teacher.id})));const tile=document.createElement("div");tile.className="teacher-story-tile";const online=document.createElement("span");online.className="avatar-online";online.hidden=true;online.title="최근 접속 중";const fresh=document.createElement("span");fresh.className="avatar-fresh";fresh.hidden=true;fresh.textContent="✦";fresh.title="최근 24시간 내 수정";button.append(online,fresh);tile.append(bubble,button);
+        const bubble=document.createElement("button");bubble.type="button";bubble.className="teacher-story-bubble";bubble.hidden=true;bubble.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("teacher-story",{detail:teacher.id})));const tile=document.createElement("div");tile.className="teacher-story-tile";const online=document.createElement("span");online.className="avatar-online";online.hidden=true;online.title="최근 접속 중";const fresh=document.createElement("span");fresh.className="avatar-fresh";fresh.hidden=true;fresh.textContent="✦";fresh.title="최근 24시간 내 수정";const nameRow=document.createElement("span");nameRow.className="avatar-name-row";nameRow.append(label,online,fresh);button.append(nameRow);tile.append(bubble,button);
         actor = { button, canvas, label, teacher,bubble,tile,online,fresh };
         button.addEventListener("click", () => {
           selected = actor.teacher.id;
