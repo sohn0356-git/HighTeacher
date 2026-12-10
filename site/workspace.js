@@ -28,7 +28,7 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
   const calendarStatus = byId("calendar-status");
   const bulletin = watchBulletin(db, user, sdk, signal);
   const notices = watchNotices(db, user.uid, sdk, signal, ()=>homeReady("notices"));
-  const social = watchSocial(db, user, sdk, signal, items=>{meetings=items;renderCalendar();});
+  const social = watchSocial(db, user, sdk, signal, items=>{meetings=items;renderTasks();});
   const month = element("input");
   month.type = "month";
   month.className = "calendar-month";
@@ -87,6 +87,8 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
   }
 
   let lastCalendarTap=null;
+  const meetingTasks=()=>meetings.map(m=>({...m,isMeeting:true,assignees:m.invitees||[],detail:m.place||""}));
+  const distinctTasks=items=>items.filter(t=>!meetings.some(m=>m.date===t.date&&m.title.trim()===t.title.trim()&&(!t.time||!m.time||t.time===m.time)));
   function renderCalendar() {
     const start = new Date(month.value + "-01T00:00:00Z");
     grid.replaceChildren(...["일","월","화","수","목","금","토"].map((day) => element("span", day)));
@@ -95,8 +97,8 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
     const year = start.getUTCFullYear(), index = start.getUTCMonth();
     const count = new Date(Date.UTC(year, index + 1, 0)).getUTCDate();
     for (let i = 0; i < start.getUTCDay(); i++) grid.append(element("span"));
-    const calendarItems=[...days,...meetings.map(m=>({...m,isMeeting:true}))];
-    const visibleTasks=occurrences(month.value+"-01",month.value+"-"+String(count).padStart(2,"0"));
+    const calendarItems=days;
+    const visibleTasks=[...distinctTasks(occurrences(month.value+"-01",month.value+"-"+String(count).padStart(2,"0"))),...meetingTasks().filter(m=>m.date.startsWith(month.value))];
     for (let day = 1; day <= count; day++) {
       const key = month.value + "-" + String(day).padStart(2, "0");
       const hasEvents = calendarItems.some((event) => event.date === key);
@@ -129,11 +131,12 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
       const item=element("li");item.className="assigned-task";const head=element("div");head.className="task-heading";head.append(element("strong",task.title));
       const current=stateOf(task);
       item.dataset.taskState=current;
-      if(task.assignees.includes(teacherId)){
+      if(task.assignees.includes(teacherId)||(task.isMeeting&&task.author===user.uid)){
         const picker=element("select");picker.className="task-state";picker.dataset.state=current;picker.setAttribute("aria-label",task.title+" 상태");
         for(const [value,label] of Object.entries(taskStates)){const opt=element("option",label);opt.value=value;picker.append(opt);}picker.value=current;
         picker.addEventListener("change",async()=>{const status=picker.value;picker.disabled=true;try{
-          if(task.occurrence)await setDoc(doc(db,"taskCompletions",task.id+"_"+task.date),{taskId:task.id,date:task.date,status,doneBy:user.uid,doneAt:serverTimestamp()});
+          if(task.isMeeting)await updateDoc(doc(db,"teacherMeetings",task.id),{status});
+          else if(task.occurrence)await setDoc(doc(db,"taskCompletions",task.id+"_"+task.date),{taskId:task.id,date:task.date,status,doneBy:user.uid,doneAt:serverTimestamp()});
           else await updateDoc(doc(db,"teacherTasks",task.id),{status,done:status==="done",doneBy:user.uid,doneAt:serverTimestamp()});
           picker.dataset.state=status;item.dataset.taskState=status;
         }catch{picker.value=current;showStatus(calendarStatus,"상태를 저장하지 못했어요.");byId("profile-do-status").textContent="상태를 저장하지 못했어요.";}finally{picker.disabled=false;}});
@@ -146,7 +149,7 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
 
   function renderTasks() {
     renderCalendar();
-    const today=seoulToday();const end=new Date(today+"T00:00:00Z");end.setUTCDate(end.getUTCDate()+90);const horizon=end.toISOString().slice(0,10);const sorted=[...occurrences(today,horizon),...tasks.filter(t=>(!t.repeat||t.repeat==="none")&&t.date>horizon)].sort((a,b)=>(a.date+(a.time||"")).localeCompare(b.date+(b.time||"")));
+    const today=seoulToday();const end=new Date(today+"T00:00:00Z");end.setUTCDate(end.getUTCDate()+90);const horizon=end.toISOString().slice(0,10);const sorted=[...distinctTasks([...occurrences(today,horizon),...tasks.filter(t=>(!t.repeat||t.repeat==="none")&&t.date>horizon)]),...meetingTasks().filter(m=>m.date>=today)].sort((a,b)=>(a.date+(a.time||"")).localeCompare(b.date+(b.time||"")));
     const line=taskLine();
     byId("upcoming-count").textContent=sorted.length+"개";taskList.replaceChildren();let previous="";
     for(const task of sorted){if(task.date!==previous){const date=element("li",new Intl.DateTimeFormat("ko-KR",{month:"long",day:"numeric",weekday:"short",timeZone:"UTC"}).format(new Date(task.date+"T00:00:00Z")));date.className="task-date";taskList.append(date);previous=task.date;}taskList.append(line(task));}
