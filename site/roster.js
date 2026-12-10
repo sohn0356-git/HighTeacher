@@ -63,11 +63,17 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
   let adminView = false;
   let stopTeachers;
   let teachers = [];
-  let ownTeacherId;
   const events = new AbortController();
+  let ownTeacherId;
+  let stopStudents;let students=[];let studentView=false;const el=id=>document.getElementById(id);const studentStatus=el("student-status");
+  function renderStudents(){const q=el("student-search").value.trim();const list=el("student-list");list.replaceChildren();el("student-count").textContent="학생 "+students.length+"명";for(const t of students.filter(t=>t.name.includes(q))){const row=document.createElement("li");const name=document.createElement("strong");name.textContent=t.name;const detail=document.createElement("small");detail.textContent=[t.birth_date,t.phone||"연락처 미등록"].join(" · ");row.append(name,detail);list.append(row);}}
+  function selectPeople(value){studentView=value;adminRoster.hidden=value;el("student-roster").hidden=!value;el("people-teachers").setAttribute("aria-pressed",String(!value));el("people-students").setAttribute("aria-pressed",String(value));}
+  el("people-teachers").addEventListener("click",()=>selectPeople(false),{signal:events.signal});el("people-students").addEventListener("click",()=>selectPeople(true),{signal:events.signal});el("student-search").addEventListener("input",renderStudents,{signal:events.signal});
+
 
   function showAdmin(value) {
     if (value && !canEdit) return;
+    if(value)selectPeople(false);
     const changed = adminView !== value;
     adminView = value;
     adminPage.hidden = !value;
@@ -162,6 +168,8 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
     if (stopped) return;
     const db = getFirestore(app);
     const roster = collection(db, "teachers");
+    const studentRef=doc(db,"privateStudentRoster","current");
+    el("student-json").addEventListener("change",async()=>{const input=el("student-json");const file=input.files?.[0];if(!file||!canEdit||!adminView)return;input.disabled=true;try{if(file.size>500000)throw Error("파일 크기 초과");const data=JSON.parse(await file.text());if(!Array.isArray(data)||!data.length||data.length>1000)throw Error("학생 배열 형식을 확인하세요.");const records=data.map(t=>{if(!t||typeof t.name!=="string"||!t.name.trim()||t.name.length>100||typeof t.birth_date!=="string"||!/^\\d{4}-\\d{2}-\\d{2}$/.test(t.birth_date)||(t.phone!=null&&(typeof t.phone!=="string"||t.phone.length>30)))throw Error("이름, 생년월일, 연락처 형식을 확인하세요.");return {name:t.name.trim(),birth_date:t.birth_date,phone:t.phone||null};});if(!confirm(records.length+"명 학생 명단으로 기존 명단을 교체할까요?"))return;await sdk.setDoc(studentRef,{students:records,updatedAt:serverTimestamp()});studentStatus.textContent="학생 명단을 저장했습니다.";}catch(e){studentStatus.textContent=e.code==="permission-denied"?"학생 명단 저장 권한을 확인하세요.":e.message;}finally{input.value="";input.disabled=false;}},{signal:events.signal});
     const accessRef = doc(db, "teacherAccess", uid);
     const settingsRef = doc(db, "teacherSettings", "administrators");
     workspace = watchWorkspace(db, user, sdk, events.signal, onReady);
@@ -212,6 +220,8 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
 
     function setAdmin(allowed) {
       canEdit = allowed;
+      if(allowed&&!stopStudents)stopStudents=onSnapshot(studentRef,snap=>{students=Array.isArray(snap.data()?.students)?snap.data().students:[];renderStudents();},()=>{studentStatus.textContent="학생 명단 접근 권한을 확인하세요.";});
+      if(!allowed){stopStudents?.();stopStudents=undefined;students=[];renderStudents();}
       openAdmin.hidden = !allowed;
       if (!allowed) {
         showAdmin(false);
@@ -289,6 +299,7 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
   return () => {
     stopped = true;
     events.abort();
+    stopStudents?.();students=[];renderStudents();
     workspace?.stop();
     stopAccess?.();
     stopAdmins?.();
