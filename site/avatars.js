@@ -192,6 +192,34 @@ export function createTeacherMeadow() {
     sourceButton = undefined;
   });
 
+  let frame=0,last=0;
+  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
+  function walk(now){
+    frame=0;
+    if(!actors.size||meadow.hidden)return;
+    const dt=Math.min(.05,(now-(last||now))/1000);last=now;
+    const width=meadow.clientWidth;
+    if(width>0){
+      const cols=Math.max(1,Math.floor(width/104)),cell=width/cols,rows=Math.ceil(actors.size/cols),height=Math.max(340,rows*154+36);
+      meadow.style.height=height+"px";
+      const all=[...actors.values()];
+      all.forEach((actor,i)=>{
+        const w=Math.min(100,cell-4),h=140;
+        if(actor.x===undefined){actor.x=(i%cols)*cell+(cell-w)/2;actor.y=Math.floor(i/cols)*154+12;actor.angle=Math.random()*Math.PI*2;actor.speed=10+Math.random()*15;actor.turn=0;}
+        actor.tile.style.width=w+"px";
+        actor.x=Math.max(0,Math.min(width-w,actor.x));actor.y=Math.max(0,Math.min(height-h,actor.y));
+        if(!dialog.open&&!reduced.matches&&!document.hidden&&!actor.tile.matches(":hover,:focus-within")){
+          if(now>actor.turn){actor.angle+=(Math.random()-.5)*Math.PI*2;actor.speed=Math.random()<.22?0:10+Math.random()*16;actor.turn=now+1200+Math.random()*3000;}
+          const nx=actor.x+Math.cos(actor.angle)*actor.speed*dt,ny=actor.y+Math.sin(actor.angle)*actor.speed*dt;
+          if(nx<0||nx>width-w||ny<0||ny>height-h){actor.angle+=Math.PI*.7;actor.turn=now+500;}
+          else if(all.some(other=>other!==actor&&other.x!==undefined&&Math.abs(nx-other.x)<w+3&&Math.abs(ny-other.y)<h)){actor.angle+=Math.PI*(.6+Math.random()*.8);actor.turn=now+400;}
+          else{actor.x=nx;actor.y=ny;}
+        }
+        actor.tile.style.transform="translate("+actor.x+"px,"+actor.y+"px)";
+      });
+    }
+    frame=requestAnimationFrame(walk);
+  }
   return (teachers, visible) => {
     meadow.hidden = !visible || teachers.length === 0;
     const records = new Map(teachers.map((teacher) => [teacher.id, teacher]));
@@ -204,7 +232,7 @@ export function createTeacherMeadow() {
       actor.tile.remove();
       actors.delete(id);
     }
-    if (!visible) return;
+    if (!visible) {cancelAnimationFrame(frame);frame=0;last=0;return;}
     for (const teacher of teachers) {
       let actor = actors.get(teacher.id);
       if (!actor) {
@@ -235,5 +263,6 @@ export function createTeacherMeadow() {
       actor.button.setAttribute("aria-label", teacher.name + " 선생님 정보");
       drawAvatar(actor.canvas, avatarStyle(teacher.id, teacher.avatar));
     }
+    if(!frame&&actors.size){last=0;frame=requestAnimationFrame(walk);}
   };
 }
