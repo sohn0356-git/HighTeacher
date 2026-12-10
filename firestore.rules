@@ -205,8 +205,7 @@ service cloud.firestore {
         && shortText(request.resource.data.body,1000) && request.resource.data.body.size()>0
         && profileOwner(request.resource.data.teacherId)
         && request.resource.data.recipientId is string
-        && request.resource.data.recipientId != request.resource.data.teacherId
-        && request.resource.data.participants == [request.resource.data.teacherId,request.resource.data.recipientId]
+        && ((request.resource.data.recipientId == request.resource.data.teacherId && isAdmin() && request.resource.data.participants == [request.resource.data.teacherId]) || (request.resource.data.recipientId != request.resource.data.teacherId && request.resource.data.participants == [request.resource.data.teacherId,request.resource.data.recipientId]))
         && request.resource.data.author == request.auth.uid
         && request.resource.data.createdAt == request.time;
     }
