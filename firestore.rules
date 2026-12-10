@@ -165,6 +165,10 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
+    match /teacherPrayerSessions/{id} {
+      allow read: if approvedTeacher();
+      allow create: if approvedTeacher() && profileOwner(request.resource.data.teacherId) && request.resource.data.keys().hasOnly(['teacherId','recipientId','date','seconds','createdAt']) && request.resource.data.recipientId is string && request.resource.data.recipientId != request.resource.data.teacherId && request.resource.data.date is string && request.resource.data.seconds is int && request.resource.data.seconds > 0 && request.resource.data.seconds <= 86400 && request.resource.data.createdAt == request.time;
+    }
     match /teacherPresence/{id} {
       allow read: if approvedTeacher();
       allow create, update: if profileOwner(id) && request.resource.data.keys().hasOnly(['teacherId','seenAt']) && request.resource.data.teacherId == id && request.resource.data.seenAt == request.time;
