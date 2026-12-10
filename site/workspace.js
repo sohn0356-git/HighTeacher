@@ -28,7 +28,7 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
   const calendarStatus = byId("calendar-status");
   const bulletin = watchBulletin(db, user, sdk, signal);
   const notices = watchNotices(db, user.uid, sdk, signal, ()=>homeReady("notices"));
-  const social = watchSocial(db, user, sdk, signal);
+  const social = watchSocial(db, user, sdk, signal, items=>{meetings=items;renderCalendar();});
   const month = element("input");
   month.type = "month";
   month.className = "calendar-month";
@@ -47,7 +47,7 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
   let approved = false;
   let admin = false;
   let teacherId;
-  let days = [];
+  let days = [], meetings = [];
   let tasks = [];
   let completions = [];
   const profileDo=byId("profile-do-list");
@@ -95,10 +95,11 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
     const year = start.getUTCFullYear(), index = start.getUTCMonth();
     const count = new Date(Date.UTC(year, index + 1, 0)).getUTCDate();
     for (let i = 0; i < start.getUTCDay(); i++) grid.append(element("span"));
+    const calendarItems=[...days,...meetings.map(m=>({...m,isMeeting:true}))];
     const visibleTasks=occurrences(month.value+"-01",month.value+"-"+String(count).padStart(2,"0"));
     for (let day = 1; day <= count; day++) {
       const key = month.value + "-" + String(day).padStart(2, "0");
-      const hasEvents = days.some((event) => event.date === key);
+      const hasEvents = calendarItems.some((event) => event.date === key);
       const hasTasks = visibleTasks.some(task=>task.date===key);
       const button = element("button");button.append(element("span",day));const dots=element("span");dots.className="calendar-dots";if(hasEvents){const d=element("i");d.className="event-dot";dots.append(d);}if(hasTasks){const d=element("i");d.className=visibleTasks.some(t=>t.date===key&&["todo","doing"].includes(stateOf(t)))?"task-dot":"done-dot";dots.append(d);}button.append(dots);if(key===seoulToday())button.classList.add("calendar-today");
       button.type = "button";
@@ -115,10 +116,10 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
       });
       grid.append(button);
     }
-    if(selectedDate && selectedDate.startsWith(month.value)){const heading=element("li",selectedDate+" 일정");heading.className="calendar-day-heading";daily.append(heading);if(!visibleTasks.some(t=>t.date===selectedDate)&&!days.some(t=>t.date===selectedDate))daily.append(element("li","등록된 일정이 없어요."));}
+    if(selectedDate && selectedDate.startsWith(month.value)){const heading=element("li",selectedDate+" 일정");heading.className="calendar-day-heading";daily.append(heading);if(!visibleTasks.some(t=>t.date===selectedDate)&&!calendarItems.some(t=>t.date===selectedDate))daily.append(element("li","등록된 일정이 없어요."));}
     const dayLine=taskLine();for (const t of visibleTasks.filter(t=>t.date===selectedDate).sort((a,b)=>(a.time||"").localeCompare(b.time||"")))daily.append(dayLine(t));
-    for (const item of days.filter((event) => event.date === selectedDate)) {
-      const row=element("li");row.className="calendar-event-card";row.append(element("strong",item.title),element("small",[item.time,item.place].filter(Boolean).join(" · ")));daily.append(row);
+    for (const item of calendarItems.filter((event) => event.date === selectedDate).sort((a,b)=>(a.time||"").localeCompare(b.time||""))) {
+      const row=element("li");row.className="calendar-event-card";row.append(element("strong",item.isMeeting?"모임 · "+item.title:item.title),element("small",[item.time,item.place].filter(Boolean).join(" · ")));daily.append(row);
     }
   }
 
@@ -566,7 +567,7 @@ function createMentionPicker(signal) {
   };
 }
 
-function watchSocial(db,user,sdk,signal) {
+function watchSocial(db,user,sdk,signal,onMeetings=()=>{}) {
   const {collection,doc,onSnapshot,addDoc,setDoc,serverTimestamp,query,orderBy,limit,where}=sdk;
   const feed=byId("community-feed"), list=byId("poll-list"), chat=byId("community-form"), poll=byId("poll-form");
   const chatStatus=byId("community-status"), pollStatus=byId("poll-status");
@@ -635,7 +636,7 @@ function watchSocial(db,user,sdk,signal) {
       document.dispatchEvent(new CustomEvent("teacher-whisper-access",{detail:value?id:null}));
       if(active===value)return; active=value;
       stops.splice(0).forEach(fn=>fn());voteStops.splice(0).forEach(fn=>fn());
-      chat.hidden=poll.hidden=!value;add.disabled=!value;if(!value&&dialog.open)dialog.close();messages=[];polls=[];if(!value&&chatDialog.open)chatDialog.close();renderChat();feed.replaceChildren();list.replaceChildren();chat.reset();poll.reset();
+      chat.hidden=poll.hidden=!value;add.disabled=!value;if(!value&&dialog.open)dialog.close();messages=[];polls=[];onMeetings([]);if(!value&&chatDialog.open)chatDialog.close();renderChat();feed.replaceChildren();list.replaceChildren();chat.reset();poll.reset();
       chatStatus.textContent=pollStatus.textContent=value?"불러오는 중…":"승인된 교사 계정으로 참여할 수 있어요.";
       clearInterval(presenceTimer);presence=new Map();profileActivity=new Map();socialStates=new Map();socialReactions=[];publishSocial();
       if(!value)return;
@@ -647,7 +648,7 @@ function watchSocial(db,user,sdk,signal) {
       stops.push(onSnapshot(query(collection(db,"teacherWhispers"),where("participants","array-contains",ownTeacherId)),snap=>{if(!active||signal.aborted)return;messages=snap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));chatStatus.textContent="";renderChat();},()=>{chatStatus.textContent="귓속말 접근 권한을 확인해 주세요.";}));
       for(const [path,status,callback] of [
         
-        ["teacherMeetings",pollStatus,items=>{polls=items;renderPolls();}]
+        ["teacherMeetings",pollStatus,items=>{polls=items;onMeetings(items);renderPolls();}]
       ]) stops.push(onSnapshot(query(collection(db,path),orderBy("createdAt","desc")),snap=>{
         if(!active||signal.aborted)return;
         status.textContent=snap.empty?"아직 등록된 내용이 없어요.":"";
