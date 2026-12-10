@@ -1,4 +1,4 @@
-import { createTeacherMeadow } from "./avatars.js?v=local";
+import { createTeacherMeadow, avatarOptions, avatarStyle, drawAvatar } from "./avatars.js?v=local";
 import { watchWorkspace } from "./workspace.js?v=local";
 import { watchManitto } from "./manitto.js?v=local";
 
@@ -11,6 +11,7 @@ const renderMeadow = createTeacherMeadow();
 const form = document.querySelector("#teacher-form");
 const cancel = document.querySelector("#cancel-edit");
 const addTeacher = document.querySelector("#add-teacher");
+const randomAll = document.querySelector("#random-all-avatars");
 const rosterDialog = document.querySelector("#roster-dialog");
 const dialogTitle = document.querySelector("#roster-dialog-title");
 
@@ -63,6 +64,7 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
   let adminView = false;
   let stopTeachers;
   let teachers = [];
+  let ownTeacherId;
   const events = new AbortController();
 
   function showAdmin(value) {
@@ -124,7 +126,7 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
         teacher.assigned_students ? "담당 학생: "+teacher.assigned_students : null,
         teacher.birth_date, teacher.phone
       ].filter(Boolean).join(" · ");
-      row.append(name, details);
+      const identity=document.createElement("div");identity.className="admin-teacher-identity";const portrait=document.createElement("span");portrait.className="meeting-avatar";const canvas=document.createElement("canvas");portrait.append(canvas);drawAvatar(canvas,avatarStyle(teacher.id,teacher.avatar));const copy=document.createElement("div");copy.append(name,details);identity.append(portrait,copy);row.append(identity);
       if (adminView && canEdit) {
         const edit = document.createElement("button");
         edit.type = "button";
@@ -136,7 +138,7 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
         remove.addEventListener("click", () => {
           if (window.confirm(teacher.name + " 교사를 명단에서 삭제할까요?")) removeTeacher(teacher.id);
         });
-        row.append(edit, remove);
+        const actions=document.createElement("div");actions.className="admin-teacher-actions";if(teacher.id!==ownTeacherId&&ownTeacherId){const whisper=document.createElement("button");whisper.type="button";whisper.textContent="귓속말";whisper.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("teacher-story",{detail:teacher.id})));actions.append(whisper);}actions.append(edit,remove);row.append(actions);
       }
       list.append(row);
     }
@@ -171,6 +173,7 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
       pending = true;
       save.disabled = true;
       addTeacher.disabled = true;
+      randomAll.disabled=true;
       try {
         await action();
         if (!stopped && canEdit) status.textContent = success;
@@ -185,10 +188,12 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
         if (!stopped) {
           save.disabled = false;
           addTeacher.disabled = false;
+          randomAll.disabled=false;
         }
       }
     }
 
+    randomAll.addEventListener("click",()=>{if(!adminView||!canEdit||pending||!teachers.length)return;if(!confirm(teachers.length+"명 교사의 캐릭터 외형을 모두 랜덤으로 변경할까요? 기존 외형은 덮어씁니다."))return;const records=[...teachers];write(async()=>{if(records.length>500)throw Error("batch limit");const batch=sdk.writeBatch(db);for(const t of records){const previous=avatarStyle(t.id,t.avatar);const avatar=Object.fromEntries(Object.entries(avatarOptions).map(([key,count])=>[key,key==="gender"||key==="presentation"?previous[key]:Math.floor(Math.random()*count)]));batch.update(doc(roster,t.id),{avatar});}await batch.commit();},records.length+"명의 캐릭터 외형을 변경했습니다.");},{signal:events.signal});
     const removeTeacher = (id) => write(async () => {
       await deleteDoc(doc(roster, id));
       if (editingId === id) resetForm();
@@ -223,6 +228,7 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
       if (stopped) return;
       const role = snapshot.metadata.fromCache ? undefined : snapshot.data()?.role;
       approved = role === "teacher" || role === "admin";
+      ownTeacherId=approved?snapshot.data()?.teacherId:undefined;
       workspace.setAccess(approved ? snapshot.data() : null, !snapshot.metadata.fromCache);
       if (role === "admin" && !stopAdmins) {
         stopAdmins = onSnapshot(settingsRef, { includeMetadataChanges: true },
