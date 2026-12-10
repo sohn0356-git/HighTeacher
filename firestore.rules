@@ -252,6 +252,7 @@ service cloud.firestore {
         && (resource.data.author == request.auth.uid || get(/databases/$(database)/documents/teacherAccess/$(request.auth.uid)).data.teacherId in resource.data.invitees)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
         && request.resource.data.status in ['todo','doing','done','canceled'];
+      allow delete: if approvedTeacher() && (isAdmin() || resource.data.author == request.auth.uid || get(/databases/$(database)/documents/teacherAccess/$(request.auth.uid)).data.teacherId in resource.data.invitees);
       match /responses/{uid} {
         allow read: if approvedTeacher();
         allow create, update: if sameAccount(uid) && approvedTeacher()
@@ -295,7 +296,7 @@ service cloud.firestore {
         && request.resource.data.status in ['todo','doing','done','canceled']
         && request.resource.data.done == (request.resource.data.status == 'done')
         && request.resource.data.doneBy == request.auth.uid && request.resource.data.doneAt == request.time;
-      allow delete: if approvedTeacher() && get(/databases/$(database)/documents/teacherAccess/$(request.auth.uid)).data.teacherId in resource.data.assignees;
+      allow delete: if approvedTeacher() && (isAdmin() || resource.data.owner == request.auth.uid || get(/databases/$(database)/documents/teacherAccess/$(request.auth.uid)).data.teacherId in resource.data.assignees);
     }
 
     match /teacherAccess/{uid} {
