@@ -118,6 +118,7 @@ export function watchManitto(db, uid, { doc, onSnapshot, runTransaction, serverT
       await runTransaction(db, async (transaction) => {
         if ((await transaction.get(ref)).exists()) return;
         transaction.set(ref, { assignments, drawnBy: uid, drawnAt: serverTimestamp() });
+        for(const {giver,recipient} of assignments)transaction.set(doc(db,"weeklyManitto",key,"recipients",giver.id),{name:recipient.name,recipientId:recipient.id});
       });
     } catch {
       if (enabled) status.textContent = "추첨을 저장하지 못했습니다. 다시 시도해 주세요.";

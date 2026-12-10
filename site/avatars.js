@@ -199,7 +199,7 @@ export function createTeacherMeadow() {
   let frame=0,last=0,zoom=1;
   const shell=document.getElementById("meadow-shell"),viewport=document.getElementById("meadow-viewport");
   const worldW=760,worldH=660;
-  function applyZoom(){const scale=Math.min(1,viewport.clientWidth/worldW)*zoom;meadow.style.width=worldW+"px";meadow.style.height=worldH+"px";meadow.style.transform="scale("+scale+")";viewport.style.height=Math.ceil(worldH*scale)+"px";meadow.style.left=Math.max(0,(viewport.clientWidth-worldW*scale)/2)+"px";}
+  function applyZoom(){const scale=Math.max(viewport.clientWidth/worldW,viewport.clientHeight/worldH)*zoom;meadow.style.width=worldW+"px";meadow.style.height=worldH+"px";meadow.style.transform="scale("+scale+")";meadow.style.left=Math.max(0,(viewport.clientWidth-worldW*scale)/2)+"px";}
   let pinch=null, suppressClickUntil=0;
   const distance=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
   viewport.addEventListener("touchstart",e=>{if(e.touches.length===2){pinch={distance:distance(e.touches),zoom};suppressClickUntil=Date.now()+500;e.preventDefault();}},{passive:false});

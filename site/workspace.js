@@ -578,8 +578,9 @@ function watchSocial(db,user,sdk,signal,onMeetings=()=>{}) {
   document.addEventListener("visibilitychange",heartbeat,{signal});signal.addEventListener("abort",()=>clearInterval(presenceTimer),{once:true});
   document.addEventListener("teacher-profile-changed",()=>{if(active&&ownTeacherId)setDoc(doc(db,"teacherProfileActivity",ownTeacherId),{teacherId:ownTeacherId,updatedAt:serverTimestamp()}).catch(()=>{});},{signal});
   let profileActivity=new Map();
-  const publishSocial=()=>document.dispatchEvent(new CustomEvent("teacher-social-data",{detail:{states:socialStates,reactions:socialReactions,presence,profileActivity}}));
-  const socialResult=message=>document.dispatchEvent(new CustomEvent("teacher-social-result",{detail:message}));
+  function renderRelay(){const list=byId("relay-list"),progress=byId("relay-progress");list.replaceChildren();const entries=[...socialStates].filter(([id,state])=>state.prayer&&id!==ownTeacherId);const done=id=>socialReactions.some(x=>x.teacherId===ownTeacherId&&x.recipientId===id&&x.kind==="pray");progress.textContent=active?"오늘 함께 기도한 제목 "+entries.filter(([id])=>done(id)).length+" / "+entries.length:"";if(!active||!entries.length){list.append(element("p",active?"아직 나눠진 기도제목이 없어요.":"승인된 교사 계정으로 참여할 수 있어요."));return;}for(const [id,state] of entries){const item=element("article");item.className="relay-item";const b=element("button",done(id)?"✓ 기도했어요":"🙏 기도했어요");b.type="button";b.disabled=done(id);b.addEventListener("click",()=>{b.disabled=true;document.dispatchEvent(new CustomEvent("teacher-social-react",{detail:{recipientId:id,kind:"pray"}}));});item.append(element("strong",name(id)+" 선생님"),element("p",state.prayer),b);list.append(item);}}
+  const publishSocial=()=>{document.dispatchEvent(new CustomEvent("teacher-social-data",{detail:{states:socialStates,reactions:socialReactions,presence,profileActivity}}));renderRelay();};
+  const socialResult=message=>{document.dispatchEvent(new CustomEvent("teacher-social-result",{detail:message}));byId("relay-status").textContent=message;renderRelay();};
   document.addEventListener("teacher-social-mood",async e=>{if(!active||!ownTeacherId)return;try{await setDoc(doc(db,"teacherSocialStates",ownTeacherId),{...e.detail,teacherId:ownTeacherId,updatedAt:serverTimestamp()});socialResult("저장했어요.");}catch{socialResult("저장하지 못했어요. 접근 권한을 확인해 주세요.");}},{signal});
   document.addEventListener("teacher-social-react",async e=>{if(!active||!ownTeacherId||e.detail.recipientId===ownTeacherId)return;try{const {recipientId,kind}=e.detail;await setDoc(doc(db,"teacherSocialReactions",ownTeacherId+"_"+recipientId+"_"+kind+"_"+seoulToday()),{recipientId,kind,teacherId:ownTeacherId,date:seoulToday(),createdAt:serverTimestamp()});socialResult(kind==="cheer"?"♡ 응원을 보냈어요!":"🙏 기도하는 마음을 전했어요.");}catch{socialResult("전송하지 못했어요. 접근 권한을 확인해 주세요.");}},{signal});
   const chatDialog=byId("community-dialog"),chatTitle=byId("community-dialog-title"),whisperStatus=byId("whisper-status");let chatFilter=null;
@@ -630,7 +631,7 @@ function watchSocial(db,user,sdk,signal,onMeetings=()=>{}) {
   });},{signal});
   poll.addEventListener("submit",async e=>{e.preventDefault();if(!active)return;const data=new FormData(poll),title=data.get("title").trim();if(!title||!selected.size){pollStatus.textContent="모임 이름과 교사를 선택해 주세요.";return;}const b=poll.querySelector('[type="submit"]');b.disabled=true;try{await addDoc(collection(db,"teacherMeetings"),{title,date:data.get("date"),time:data.get("time"),place:data.get("place").trim(),invitees:[...selected],author:user.uid,createdAt:serverTimestamp()});dialog.close();pollStatus.textContent="";}catch{pollStatus.textContent="모임을 저장하지 못했어요. 접근 권한을 확인해 주세요.";dialog.close();}finally{b.disabled=false;}},{signal});
   return {
-    setRoster(value){roster=value;renderChat();renderPolls();if(dialog.open)renderPeople();},
+    setRoster(value){roster=value;renderRelay();renderChat();renderPolls();if(dialog.open)renderPeople();},
     setAccess(value,id){
       ownTeacherId=id;
       document.dispatchEvent(new CustomEvent("teacher-whisper-access",{detail:value?id:null}));
@@ -639,7 +640,9 @@ function watchSocial(db,user,sdk,signal,onMeetings=()=>{}) {
       chat.hidden=poll.hidden=!value;add.disabled=!value;if(!value&&dialog.open)dialog.close();messages=[];polls=[];onMeetings([]);if(!value&&chatDialog.open)chatDialog.close();renderChat();feed.replaceChildren();list.replaceChildren();chat.reset();poll.reset();
       chatStatus.textContent=pollStatus.textContent=value?"불러오는 중…":"승인된 교사 계정으로 참여할 수 있어요.";
       clearInterval(presenceTimer);presence=new Map();profileActivity=new Map();socialStates=new Map();socialReactions=[];publishSocial();
+      byId("my-manitto-card").textContent=value?"이번 주 마니또를 불러오는 중…":"승인된 교사 계정으로 확인할 수 있어요.";
       if(!value)return;
+      stops.push(onSnapshot(doc(db,"weeklyManitto",weekOf(seoulToday()).monday,"recipients",ownTeacherId),snap=>{const data=snap.data();byId("my-manitto-card").textContent=data?"나의 마니또 · "+data.name+" 선생님":"이번 주 마니또가 아직 배정되지 않았어요.";},()=>{byId("my-manitto-card").textContent="마니또를 불러오지 못했어요.";}));
       heartbeat();presenceTimer=setInterval(()=>{heartbeat();publishSocial();},30000);
       stops.push(onSnapshot(collection(db,"teacherPresence"),snap=>{presence=new Map(snap.docs.map(d=>[d.id,d.data()]));publishSocial();},()=>{}));
       stops.push(onSnapshot(collection(db,"teacherProfileActivity"),snap=>{profileActivity=new Map(snap.docs.map(d=>[d.id,d.data()]));publishSocial();},()=>{}));
