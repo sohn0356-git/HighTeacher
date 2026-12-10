@@ -193,38 +193,45 @@ export function createTeacherMeadow() {
     sourceButton = undefined;
   });
 
-  let frame=0,last=0;
+  let frame=0,last=0,zoom=1;
+  const shell=document.getElementById("meadow-shell"),viewport=document.getElementById("meadow-viewport");
+  const worldW=760,worldH=660;
+  function applyZoom(){const scale=Math.min(1,viewport.clientWidth/worldW)*zoom;meadow.style.width=worldW+"px";meadow.style.height=worldH+"px";meadow.style.transform="scale("+scale+")";viewport.style.height=Math.ceil(worldH*scale)+"px";meadow.style.left=Math.max(0,(viewport.clientWidth-worldW*scale)/2)+"px";viewport.style.setProperty("--map-width",Math.ceil(worldW*scale)+"px");document.getElementById("meadow-out").disabled=zoom<=.65;document.getElementById("meadow-in").disabled=zoom>=2;}
+  document.getElementById("meadow-out").addEventListener("click",()=>{zoom=Math.max(.65,zoom-.2);applyZoom();});
+  document.getElementById("meadow-in").addEventListener("click",()=>{zoom=Math.min(2,zoom+.2);applyZoom();});
+  new ResizeObserver(applyZoom).observe(viewport);
+
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
   function walk(now){
     frame=0;
     if(!actors.size||meadow.hidden)return;
     const dt=Math.min(.05,(now-(last||now))/1000);last=now;
-    const width=meadow.clientWidth;
+    const width=worldW;
     if(width>0){
-      const cols=Math.max(1,Math.floor(width/104)),cell=width/cols,rows=Math.ceil(actors.size/cols),height=Math.max(340,rows*154+36);
+      const cols=Math.max(1,Math.floor(width/104)),cell=width/cols,rows=Math.ceil(actors.size/cols),height=worldH;
       meadow.style.height=height+"px";
       const all=[...actors.values()];
       all.forEach((actor,i)=>{
         const w=Math.min(100,cell-4),h=140;
-        if(actor.x===undefined){actor.x=(i%cols)*cell+(cell-w)/2;actor.y=Math.floor(i/cols)*154+12;actor.angle=Math.random()*Math.PI*2;actor.speed=10+Math.random()*15;actor.turn=0;}
+        if(actor.x===undefined){actor.x=Math.random()*(width-w);actor.y=Math.random()*(height-h);actor.angle=Math.random()*Math.PI*2;actor.speed=65+Math.random()*45;actor.turn=0;}
         actor.tile.style.width=w+"px";
         actor.x=Math.max(0,Math.min(width-w,actor.x));actor.y=Math.max(0,Math.min(height-h,actor.y));
         let moving=false;
         if(!dialog.open&&!reduced.matches&&!document.hidden&&!actor.tile.matches(":focus-visible")){
-          if(now>actor.turn){actor.angle+=(Math.random()-.5)*Math.PI*2;actor.speed=Math.random()<.22?0:10+Math.random()*16;actor.turn=now+1200+Math.random()*3000;}
+          if(now>actor.turn){actor.angle+=(Math.random()-.5)*Math.PI*2;actor.speed=65+Math.random()*45;actor.turn=now+2200+Math.random()*3500;}
           const nx=actor.x+Math.cos(actor.angle)*actor.speed*dt,ny=actor.y+Math.sin(actor.angle)*actor.speed*dt;
           if(nx<0||nx>width-w||ny<0||ny>height-h){actor.angle+=Math.PI*.7;actor.turn=now+500;}
-          else if(all.some(other=>other!==actor&&other.x!==undefined&&Math.abs(nx-other.x)<w+3&&Math.abs(ny-other.y)<h)){actor.angle+=Math.PI*(.6+Math.random()*.8);actor.turn=now+400;}
+          
           else{actor.x=nx;actor.y=ny;moving=actor.speed>0;}
         }
         if(now-(actor.lastDraw||0)>85){const heading=moving?Math.atan2(-Math.cos(actor.angle)+Math.sin(actor.angle),Math.cos(actor.angle)+Math.sin(actor.angle))+Math.PI/2:(actor.heading??0);actor.heading=heading;actor.lastDraw=now;drawAvatar(actor.canvas,avatarStyle(actor.teacher.id,actor.teacher.avatar),heading,moving?Math.sin(now/1000*Math.PI*3.6)*1.35:0);}
-        actor.tile.style.transform="translate("+actor.x+"px,"+actor.y+"px)";
+        actor.tile.style.transform="translate("+actor.x+"px,"+actor.y+"px)";actor.tile.style.zIndex=String(Math.floor(actor.y)+1);
       });
     }
     frame=requestAnimationFrame(walk);
   }
   return (teachers, visible) => {
-    meadow.hidden = !visible || teachers.length === 0;
+    meadow.hidden = !visible || teachers.length === 0;shell.hidden=meadow.hidden;if(!shell.hidden)applyZoom();
     const records = new Map(teachers.map((teacher) => [teacher.id, teacher]));
     if (dialog.open) {
       if (visible && records.has(selected)) showTeacher(records.get(selected));
