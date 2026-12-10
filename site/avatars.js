@@ -220,18 +220,15 @@ export function createTeacherMeadow() {
       const all=[...actors.values()];
       all.forEach((actor,i)=>{
         const w=Math.min(100,cell-4),h=140;
-        if(actor.x===undefined){actor.x=Math.random()*(width-w);actor.y=Math.random()*(height-h);actor.angle=Math.random()*Math.PI*2;actor.speed=24+Math.random()*14;actor.turn=0;}
+        if(actor.x===undefined){const spots=Array.from({length:48},()=>({x:Math.random()*Math.max(0,width-w),y:Math.random()*Math.max(0,height-h)}));const clearance=p=>Math.min(Infinity,...all.filter(o=>o!==actor&&o.x!==undefined).map(o=>Math.hypot(p.x-o.x,p.y-o.y)));spots.sort((a,b)=>clearance(b)-clearance(a));actor.x=spots[0].x;actor.y=spots[0].y;actor.angle=Math.random()*Math.PI*2;actor.speed=12+Math.random()*8;actor.turn=0;}
         actor.tile.style.width=w+"px";
         actor.x=Math.max(0,Math.min(width-w,actor.x));actor.y=Math.max(0,Math.min(height-h,actor.y));
         let moving=false;
         if(!dialog.open&&!reduced.matches&&!document.hidden&&!actor.tile.matches(":focus-visible")){
-          if(now>actor.turn){actor.angle+=(Math.random()-.5)*Math.PI*2;actor.speed=24+Math.random()*14;actor.turn=now+2200+Math.random()*3500;}
-          const nx=actor.x+Math.cos(actor.angle)*actor.speed*dt,ny=actor.y+Math.sin(actor.angle)*actor.speed*dt;
-          if(nx<0||nx>width-w||ny<0||ny>height-h){actor.angle+=Math.PI*.7;actor.turn=now+500;}
-          
-          else{actor.x=nx;actor.y=ny;moving=actor.speed>0;}
+          if(now>actor.turn){actor.angle+=(Math.random()-.5)*Math.PI*.8;actor.speed=12+Math.random()*8;actor.turn=now+9000+Math.random()*10000;}
+          const safe=(x,y)=>x>=0&&x<=width-w&&y>=0&&y<=height-h&&all.every(o=>{if(o===actor||o.x===undefined)return true;const before=Math.hypot(actor.x-o.x,(actor.y-o.y)*.85),after=Math.hypot(x-o.x,(y-o.y)*.85);return after>=70||after>before+.001;});for(const offset of [0,.35,-.35,.8,-.8,1.4,-1.4,Math.PI]){const angle=actor.angle+offset,nx=actor.x+Math.cos(angle)*actor.speed*dt,ny=actor.y+Math.sin(angle)*actor.speed*dt;if(!safe(nx,ny))continue;actor.x=nx;actor.y=ny;actor.angle=angle;moving=true;break;}if(!moving){actor.angle+=Math.PI*.6;actor.turn=now+500;}
         }
-        if(now-(actor.lastDraw||0)>85){const heading=moving?Math.atan2(-Math.cos(actor.angle)/2-Math.sin(actor.angle),-Math.cos(actor.angle)/2+Math.sin(actor.angle)):(actor.heading??0);actor.heading=heading;actor.lastDraw=now;drawAvatar(actor.canvas,avatarStyle(actor.teacher.id,actor.teacher.avatar),heading,moving?Math.sin(now/1000*Math.PI*3.6)*1.35:0);}
+        if(now-(actor.lastDraw||0)>85){const heading=moving?Math.atan2(-Math.cos(actor.angle)/2-Math.sin(actor.angle),-Math.cos(actor.angle)/2+Math.sin(actor.angle)):(actor.heading??0);actor.heading=heading;actor.lastDraw=now;drawAvatar(actor.canvas,avatarStyle(actor.teacher.id,actor.teacher.avatar),heading,moving?Math.sin(now/1000*Math.PI*2.2)*1.05:0);}
         actor.tile.style.transform="translate("+actor.x+"px,"+actor.y+"px)";actor.tile.style.zIndex=String(Math.floor(actor.y)+1);
       });
     }
