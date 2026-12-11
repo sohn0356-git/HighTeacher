@@ -159,7 +159,7 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
         remove.addEventListener("click", () => {
           if (window.confirm(teacher.name + " 교사를 명단에서 삭제할까요?")) removeTeacher(teacher.id);
         });
-        const actions=document.createElement("div");actions.className="admin-teacher-actions";if(ownTeacherId){const whisper=document.createElement("button");whisper.type="button";whisper.textContent=teacher.id===ownTeacherId?"테스트 귓속말":"귓속말";whisper.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("teacher-story",{detail:teacher.id})));actions.append(whisper);}actions.append(edit,remove);row.append(actions);
+        const actions=document.createElement("div");actions.className="admin-teacher-actions";if(ownTeacherId){const whisper=document.createElement("button");whisper.type="button";whisper.textContent="귓속말";whisper.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("teacher-story",{detail:{id:teacher.id,admin:true}})));actions.append(whisper);}actions.append(edit,remove);row.append(actions);
       }
       list.append(row);
     }
