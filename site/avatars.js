@@ -43,6 +43,11 @@ export function drawAvatar(canvas, style, angle, gait=0) {
   const point = v => {const [x,y,z]=rotatePosition(v);return [24+(x-y)*2,46+x+y-z*2];};
   const depth=v=>{const [x,y,z]=rotatePosition(v);return x+y+z*.9;};
   function face(vertices,paint,normal=null){
+    // Subtle silhouette differences, applied to geometry and clothing decals together.
+    if(vertices.every(v=>v[2]<=10.5)&&vertices.every(v=>v[1]<4.24)){
+      const female=style.gender===1;
+      vertices=vertices.map(([x,y,z])=>{const shoulder=Math.max(0,1-Math.abs(z-8.5)/3.5),waist=Math.max(0,1-Math.abs(z-5.8)/1.8),hip=Math.max(0,1-Math.abs(z-4.2)/1.8);const factor=female?1-.10*shoulder-.10*waist+.07*hip:1+.10*shoulder+.025*waist;return [(x+.2)*factor-.2,y,z];});
+    }
     const decal=normal===null && vertices.every(v=>v[1]===vertices[0][1]) && vertices[0][1]>=4.24;
     if(!normal){const horizontal=vertices.every(v=>v[2]===vertices[0][2]);normal=horizontal?[0,0,1]:[0,1,0];}
     const n=rotate(normal);if(n[0]+n[1]+n[2]<=.00001)return;
