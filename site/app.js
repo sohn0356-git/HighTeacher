@@ -68,7 +68,7 @@ const bell=document.querySelector("#notification-bell"), notificationStatus=docu
 function refreshNotificationBell(){
   const supported="Notification" in window;
   const enabled=supported&&Notification.permission==="granted"&&localStorage.getItem("highteacher-notifications")!=="off";
-  bell.setAttribute("aria-pressed",String(enabled));bell.setAttribute("aria-label",enabled?"알림 켜짐 · 설정":"알림 켜기");
+  bell.setAttribute("aria-pressed",String(enabled));bell.setAttribute("aria-label","공지사항");document.querySelector("#notice-settings").textContent=enabled?"공지 알림 끄기":"공지 알림 켜기";
   document.querySelector("#notification-dot").hidden=!enabled;
 }
 async function askNotifications(){
@@ -77,7 +77,8 @@ async function askNotifications(){
   localStorage.setItem("highteacher-notifications",permission==="granted"?"on":"off");
   notificationStatus.textContent=permission==="granted"?"새 공지 알림이 켜졌습니다.":"알림을 허용하려면 브라우저 설정을 확인해 주세요.";notificationStatus.hidden=false;refreshNotificationBell();}catch{notificationStatus.textContent="알림 권한을 요청하지 못했습니다.";notificationStatus.hidden=false;}
 }
-bell.addEventListener("click",()=>{if(bell.getAttribute("aria-pressed")==="true"){localStorage.setItem("highteacher-notifications","off");notificationStatus.textContent="알림을 껐습니다.";notificationStatus.hidden=false;refreshNotificationBell();}else askNotifications();});
+document.querySelector("#notice-settings").addEventListener("click",()=>{if(bell.getAttribute("aria-pressed")==="true"){localStorage.setItem("highteacher-notifications","off");notificationStatus.textContent="알림을 껐습니다.";notificationStatus.hidden=false;refreshNotificationBell();}else askNotifications();});
+const noticeDialog=document.querySelector("#notice-dialog");bell.addEventListener("click",()=>{if(!noticeDialog.open)noticeDialog.showModal();});document.querySelector("#notice-close").addEventListener("click",()=>noticeDialog.close());
 document.addEventListener("click",()=>{if("Notification" in window&&Notification.permission==="default"&&!localStorage.getItem("highteacher-notification-asked")){localStorage.setItem("highteacher-notification-asked","1");askNotifications();}},{once:true});
 function renderView() {
   const showHome = signedIn;
