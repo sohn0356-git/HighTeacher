@@ -134,6 +134,7 @@ service cloud.firestore {
 
     match /teacherLinks/{id} {
       allow get: if isAdmin();
+      allow delete: if isAdmin() && get(/databases/$(database)/documents/teacherAccess/$(resource.data.uid)).data.role == "teacher" && !existsAfter(/databases/$(database)/documents/teacherAccess/$(resource.data.uid));
       allow create: if isAdmin()
         && request.resource.data.keys().hasOnly(['uid'])
         && request.resource.data.uid is string
@@ -144,7 +145,8 @@ service cloud.firestore {
     function validLink(uid) {
       let record = request.resource.data;
       return isAdmin()
-        && record.keys().hasOnly(['role', 'teacherId'])
+        && record.keys().hasOnly(['role', 'teacherId', 'email'])
+        && record.email == get(/databases/$(database)/documents/teacherSignup/$(uid)).data.email
         && record.teacherId is string
         && exists(/databases/$(database)/documents/teacherSignup/$(uid))
         && getAfter(/databases/$(database)/documents/teacherLinks/$(record.teacherId)).data.uid == uid;
@@ -300,6 +302,8 @@ service cloud.firestore {
 
     match /teacherAccess/{uid} {
       allow get: if sameAccount(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow delete: if isAdmin() && resource.data.role == "teacher" && !existsAfter(/databases/$(database)/documents/teacherLinks/$(resource.data.teacherId));
       allow create: if validLink(uid) && request.resource.data.role == 'teacher';
       allow update: if validLink(uid) && resource.data.get('teacherId', '') == ''
         && request.resource.data.role == resource.data.role;

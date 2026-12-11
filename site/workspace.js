@@ -55,7 +55,7 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
   const stateOf=t=>t?.status in taskStates?t.status:t?.done?"done":"todo";
   function occurrences(from,to){const result=[];const records=new Map(completions.map(x=>[x.id,x]));for(const t of tasks){if(!t.repeat||t.repeat==="none"){if(t.date>=from&&t.date<=to)result.push(t);continue;}for(let d=new Date(from+"T00:00:00Z");d.toISOString().slice(0,10)<=to;d.setUTCDate(d.getUTCDate()+1)){const date=d.toISOString().slice(0,10);if(date<t.date)continue;const start=new Date(t.date+"T00:00:00Z");const delta=Math.round((d-start)/86400000);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();if(t.repeat==="daily"||(t.repeat==="weekly"&&delta%7===0)||(t.repeat==="monthly"&&d.getUTCDate()===Math.min(start.getUTCDate(),last)))result.push({...t,date,occurrence:true,status:records.has(t.id+"_"+date)?(records.get(t.id+"_"+date).status||"done"):"todo",done:false});}}return result;}
   let teachers = [];
-  let requests = [];
+  let requests = [], linkedAccounts=[], stopLinked;
   let cues = [];
   let listeners = [];
   let stopRequests;
@@ -195,7 +195,11 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
 
   function renderRequests() {
     signupList.replaceChildren();
+    const linkedList=byId("linked-account-list");linkedList.replaceChildren();
     if (!admin) return;
+    const occupied=new Set(linkedAccounts.map(a=>a.teacherId));
+    if(!linkedAccounts.length)linkedList.append(element("li","연결된 계정이 없습니다."));
+    for(const a of linkedAccounts){const item=element("li");const teacher=teachers.find(t=>t.id===a.teacherId);const info=element("div");info.append(element("strong",teacher?.name||"교사 정보 없음"),element("small",a.email||("계정 ID · "+a.id)));item.append(info);if(a.role==="admin"){item.append(element("small","관리자"));}else{const b=element("button","연결 해제");b.type="button";b.onclick=async()=>{if(!admin||!confirm((teacher?.name||"교사")+" 계정 연결을 해제할까요?"))return;b.disabled=true;try{await runTransaction(db,async tx=>{const access=doc(db,"teacherAccess",a.id),link=doc(db,"teacherLinks",a.teacherId);const [x,y]=await Promise.all([tx.get(access),tx.get(link)]);if(x.data()?.role!=="teacher"||x.data()?.teacherId!==a.teacherId||y.data()?.uid!==a.id)throw Error("연결 정보가 변경되었습니다.");tx.delete(link);tx.delete(access);});showStatus(signupStatus,"연결을 해제했습니다. 해당 계정은 다시 로그인하면 연결을 요청할 수 있습니다.");}catch(e){showStatus(signupStatus,"연결 해제 실패: "+e.message);}finally{b.disabled=false;}};item.append(b);}linkedList.append(item);}
     if (!requests.length) signupList.append(element("li", "연결 대기 중인 계정이 없습니다."));
     for (const request of requests) {
       const item = element("li");
@@ -205,7 +209,7 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
       const placeholder = element("option", "교사를 선택하세요");
       placeholder.value = "";
       select.append(placeholder);
-      for (const teacher of teachers) {
+      for (const teacher of teachers.filter(t=>!occupied.has(t.id))) {
         const option = element("option", [teacher.name, teacher.assigned_grade, teacher.assigned_class !== teacher.assigned_grade ? teacher.assigned_class : null].filter(Boolean).join(" · "));
         option.value = teacher.id;
         select.append(option);
@@ -229,7 +233,7 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
               throw new Error("already-linked");
             }
             tx.set(link, { uid: request.id });
-            tx.set(access, { role: account.data()?.role === "admin" ? "admin" : "teacher", teacherId: id });
+            tx.set(access, { role: account.data()?.role === "admin" ? "admin" : "teacher", teacherId: id, email: pending.data().email });
             tx.delete(signup);
           });
           showStatus(signupStatus, "Google 계정에 교사 기록을 연결했습니다.");
@@ -292,6 +296,7 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
     const allowed = Boolean(access);
     const nextId = access?.teacherId;
     if (teacherId !== nextId) { profileDirty = false; editMode = null; }
+    if(teacherId&&!nextId)requested=false;
     teacherId = nextId;
     personal.hidden = false;
     personalStatus.textContent = teacherId ? "" : "관리자가 명단과 Google 계정을 연결하면 내 정보를 수정할 수 있습니다.";
@@ -420,8 +425,9 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
       notices.setAdmin(value);
       stopRequests?.();
       stopRequests = undefined;
-      requests = [];
+      requests = [];stopLinked?.();stopLinked=undefined;linkedAccounts=[];
       renderRequests();
+      if(admin)stopLinked=readCollection("teacherAccess",items=>{linkedAccounts=items.filter(a=>a.teacherId);renderRequests();},signupStatus);
       if (admin) stopRequests = readCollection("teacherSignup", (items) => {
         requests = items;
         renderRequests();
@@ -436,7 +442,7 @@ export function watchWorkspace(db, user, sdk, signal, onReady=()=>{}) {
       mentions.clear();
       renderHomeBulletin(bulletinTemplate(), weekOf(seoulToday()).sunday, "기본 주보 템플릿");
       listeners.forEach((stop) => stop());
-      stopRequests?.();
+      stopRequests?.();stopLinked?.();byId("linked-account-list").replaceChildren();
       summary.hidden = true;
       personal.hidden = profile.hidden = eventForm.hidden = taskForm.hidden = true;
       month.disabled = true;addTask.disabled=true;if(taskDialog.open)taskDialog.close();
