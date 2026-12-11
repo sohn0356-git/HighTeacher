@@ -17,6 +17,11 @@ export function watchNotices(db, uid, sdk, signal, onReady=()=>{}) {
   const form = document.getElementById("notice-form");
   const formStatus = document.getElementById("notice-form-status");
   const submit = form.querySelector("button");
+  let wordMode=false;
+  const setMode=value=>{wordMode=value;document.getElementById("notice-mode-general").setAttribute("aria-pressed",String(!value));document.getElementById("notice-mode-word").setAttribute("aria-pressed",String(value));document.getElementById("weekly-editor").hidden=!value;document.getElementById("notice-form-title").textContent=value?"나눔 작성":"공지사항 작성";};
+  document.getElementById("notice-mode-general").addEventListener("click",()=>setMode(false),{signal});
+  document.getElementById("notice-mode-word").addEventListener("click",()=>setMode(true),{signal});
+  setMode(false);
   const cards = new Map();
   const wordBox=document.getElementById("weekly-word");
   const prefix="[[WEEKLY_WORD]]";
@@ -31,7 +36,7 @@ export function watchNotices(db, uid, sdk, signal, onReady=()=>{}) {
     for(const w of sorted){const opt=element("option",w.date);opt.value=w.date;select.append(opt);}
     const head=element("div");head.className="weekly-word-head";head.append(element("strong","이번 주 말씀"),select);
     const content=element("div");
-    const draw=()=>{const w=all.get(select.value)||sorted[0];content.replaceChildren();const passage=element("a",w.passage+" · 본문 보기");passage.href="https://www.biblegateway.com/passage/?search="+encodeURIComponent(w.passage.replace("고린도후서","2 Corinthians"))+"&version=KLB";passage.target="_blank";passage.rel="noopener noreferrer";content.append(element("h3",w.title),passage,element("h4","본문 내용"),element("p",w.summary),element("h4","나눔 질문"));w.questions.forEach((q,i)=>{const row=element("div");row.className="weekly-question";row.append(element("strong",String(i+1).padStart(2,"0")),element("span",q));content.append(row);});};
+    const draw=()=>{const w=all.get(select.value)||sorted[0];content.replaceChildren();const passage=element("details");passage.className="weekly-scripture";passage.append(element("summary",w.passage+" · 본문 보기"),element("p",w.scripture||"개역개정 본문이 아직 등록되지 않았습니다."));content.append(element("h3",w.title),passage,element("h4","본문 내용"),element("p",w.summary),element("h4","나눔 질문"));w.questions.forEach((q,i)=>{const row=element("div");row.className="weekly-question";row.append(element("strong",String(i+1).padStart(2,"0")),element("span",q));content.append(row);});};
     select.addEventListener("change",draw);wordBox.append(head,content);draw();
   }
   let approved = false;
@@ -140,7 +145,7 @@ export function watchNotices(db, uid, sdk, signal, onReady=()=>{}) {
     const title = data.get("title").trim();
     let body = data.get("body").trim();
     const date=data.get("wordDate"),passage=data.get("passage").trim(),questions=[data.get("question1").trim(),data.get("question2").trim()];
-    if(date||passage||questions.some(Boolean)){if(!date||!passage||questions.some(q=>!q)){showStatus(formStatus,"말씀 날짜, 본문, 질문 두 개를 모두 입력해 주세요.");return;}body=prefix+JSON.stringify({date,passage,summary:body,questions});if(body.length>3000){showStatus(formStatus,"말씀 내용을 조금 줄여 주세요.");return;}}
+    if(wordMode){if(!date||!passage||questions.some(q=>!q)){showStatus(formStatus,"말씀 날짜, 본문, 질문 두 개를 모두 입력해 주세요.");return;}body=prefix+JSON.stringify({date,passage,summary:body,questions,scripture:data.get("scripture").trim()});if(body.length>3000){showStatus(formStatus,"말씀 내용을 조금 줄여 주세요.");return;}}
     if (!title || !body) return;
     submit.disabled = true;
     try {
