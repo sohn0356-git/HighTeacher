@@ -26,7 +26,7 @@
     <header>
       <img src="./icons/icon-192.png" width="62" height="62" alt="">
       <span>HIGH TEACHER</span>
-    <div id="header-actions" hidden><button id="notification-bell" type="button" aria-label="알림 설정"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="notification-dot" hidden></span></button><button id="open-admin" type="button" hidden class="action-icon" aria-label="관리자 페이지" title="관리자 페이지"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-8 9-8 9s-8-4-8-9V7zM9 12l2 2 4-4"/></svg></button><button id="logout" type="button" hidden class="action-icon" aria-label="로그아웃" title="로그아웃"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg></button><button id="close-admin" type="button" class="action-icon" aria-label="교사 홈으로" title="교사 홈으로"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 5-7 7 7 7M5 12h15"/></svg></button></div></header>
+    <div id="header-actions" hidden><button id="notification-bell" type="button" aria-label="공지사항"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="notification-dot" hidden></span></button><button id="open-admin" type="button" hidden class="action-icon" aria-label="관리자 페이지" title="관리자 페이지"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-8 9-8 9s-8-4-8-9V7zM9 12l2 2 4-4"/></svg></button><button id="logout" type="button" hidden class="action-icon" aria-label="로그아웃" title="로그아웃"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg></button><button id="close-admin" type="button" class="action-icon" aria-label="교사 홈으로" title="교사 홈으로"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 5-7 7 7 7M5 12h15"/></svg></button></div></header>
     
     <section id="entry" aria-labelledby="title">
       <h1 id="title">고등부 교사 공간</h1>
@@ -37,11 +37,7 @@
     <section id="teacher-home" aria-label="교사 공간" hidden>
       <section id="panel-home" class="tab-panel" role="tabpanel" aria-labelledby="tab-home" tabindex="0">
         <div class="home-topline"><h1 id="home-title" tabindex="-1">교사 홈</h1></div><p id="notification-status" role="status" hidden></p>
-        <section id="home-notices" class="home-feature" aria-labelledby="notice-title">
-          <h2 id="notice-title">공지사항</h2>
-          <p id="notice-status" role="status">교사 계정으로 로그인하면 공지사항을 볼 수 있습니다.</p>
-          <div id="weekly-word" hidden></div><div id="notice-list"></div>
-        </section>
+        <section id="home-notices" class="home-feature"><div id="weekly-word" hidden></div><dialog id="notice-dialog" aria-labelledby="notice-title"><div class="notice-dialog-head"><h2 id="notice-title">공지사항</h2><button id="notice-close" type="button" aria-label="닫기">×</button></div><p id="notice-status" role="status">공지사항을 불러오는 중입니다.</p><div id="notice-list"></div><button id="notice-settings" type="button">알림 설정</button></dialog></section>
         <section id="home-bulletin" class="home-feature" aria-label="주보">
           <div class="home-feature-heading">
             <div>
