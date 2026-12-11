@@ -18,6 +18,22 @@ export function watchNotices(db, uid, sdk, signal, onReady=()=>{}) {
   const formStatus = document.getElementById("notice-form-status");
   const submit = form.querySelector("button");
   const cards = new Map();
+  const wordBox=document.getElementById("weekly-word");
+  const prefix="[[WEEKLY_WORD]]";
+  const parseWord=item=>{try{return item.body?.startsWith(prefix)?{...JSON.parse(item.body.slice(prefix.length)),title:item.title}:null;}catch{return null;}};
+  const initialWord={date:"2026-12-13",title:"부럽지가 않아",passage:"고린도후서 11:22-33",summary:"바울은 자신의 강함이 아닌 약함을 자랑합니다. 복음은 우리가 무엇을 가치 있게 여기고 자랑하는지를 변화시킵니다. 우리 역시 세상의 기준이 아닌 하나님의 기준으로 살아가야 합니다.",questions:["나는 무엇을 자랑하고 무엇을 부러워하나요?","복음으로 인해 달라져야 할 나의 가치관은 무엇인가요?"]};
+  function renderWords(words){
+    const all=new Map([[initialWord.date,initialWord]]);
+    for(const w of words.slice().reverse())all.set(w.date,w);
+    const sorted=[...all.values()].sort((a,b)=>b.date.localeCompare(a.date));
+    wordBox.replaceChildren();wordBox.hidden=false;
+    const select=element("select");select.setAttribute("aria-label","말씀 날짜 선택");
+    for(const w of sorted){const opt=element("option",w.date);opt.value=w.date;select.append(opt);}
+    const head=element("div");head.className="weekly-word-head";head.append(element("strong","이번 주 말씀"),select);
+    const content=element("div");
+    const draw=()=>{const w=all.get(select.value)||sorted[0];content.replaceChildren();const passage=element("a",w.passage+" · 본문 보기");passage.href="https://www.biblegateway.com/passage/?search="+encodeURIComponent(w.passage.replace("고린도후서","2 Corinthians"))+"&version=KLB";passage.target="_blank";passage.rel="noopener noreferrer";content.append(element("h3",w.title),passage,element("h4","본문 내용"),element("p",w.summary),element("h4","나눔 질문"));w.questions.forEach((q,i)=>{const row=element("div");row.className="weekly-question";row.append(element("strong",String(i+1).padStart(2,"0")),element("span",q));content.append(row);});};
+    select.addEventListener("change",draw);wordBox.append(head,content);draw();
+  }
   let approved = false;
   let admin = false;
   let stopList;
@@ -122,7 +138,9 @@ export function watchNotices(db, uid, sdk, signal, onReady=()=>{}) {
     if (!admin || !approved || signal.aborted || submit.disabled) return;
     const data = new FormData(form);
     const title = data.get("title").trim();
-    const body = data.get("body").trim();
+    let body = data.get("body").trim();
+    const date=data.get("wordDate"),passage=data.get("passage").trim(),questions=[data.get("question1").trim(),data.get("question2").trim()];
+    if(date||passage||questions.some(Boolean)){if(!date||!passage||questions.some(q=>!q)){showStatus(formStatus,"말씀 날짜, 본문, 질문 두 개를 모두 입력해 주세요.");return;}body=prefix+JSON.stringify({date,passage,summary:body,questions});if(body.length>3000){showStatus(formStatus,"말씀 내용을 조금 줄여 주세요.");return;}}
     if (!title || !body) return;
     submit.disabled = true;
     try {
@@ -151,14 +169,16 @@ export function watchNotices(db, uid, sdk, signal, onReady=()=>{}) {
           }
         }
         initialized=true;
-        const active = new Set(snapshot.docs.map((entry) => entry.id));
+        const words=snapshot.docs.map(entry=>parseWord(entry.data())).filter(Boolean);renderWords(words);
+        const regular=snapshot.docs.filter(entry=>!parseWord(entry.data()));
+        const active = new Set(regular.map((entry) => entry.id));
         for (const [id, card] of cards) {
           if (active.has(id)) continue;
           card.stop();
           card.article.remove();
           cards.delete(id);
         }
-        snapshot.docs.forEach((entry, index) => {
+        regular.forEach((entry, index) => {
           const item = { ...entry.data(), id: entry.id };
           const card = cards.get(entry.id) ?? noticeCard(item);
           cards.set(entry.id, card);
@@ -175,7 +195,7 @@ export function watchNotices(db, uid, sdk, signal, onReady=()=>{}) {
       stopList = undefined;
       for (const card of cards.values()) card.stop();
       cards.clear();
-      list.replaceChildren();
+      list.replaceChildren();wordBox.hidden=true;wordBox.replaceChildren();
       status.textContent = "교사 계정으로 로그인하면 공지사항을 볼 수 있습니다.";
     }
   }
