@@ -9,8 +9,6 @@ const entry = document.querySelector("#entry");
 const home = document.querySelector("#teacher-home");
 const homeTitle = document.querySelector("#home-title");
 const homeStatus = document.querySelector("#home-status");
-const skipLogin = document.querySelector("#skip-login");
-const backToLogin = document.querySelector("#back-to-login");
 function initializeTabs(screen) {
   const tabs = [...screen.querySelectorAll(".bottom-tabs [role=tab]")];
 
@@ -62,13 +60,7 @@ function finishLoading() {
 }
 
 let signedIn = false;
-let guest = false;
-
-try {
-  guest = sessionStorage.getItem("highteacher-guest") === "true";
-} catch {
-  // Guest mode also works when browser storage is unavailable.
-}
+try { sessionStorage.removeItem("highteacher-guest"); } catch {}
 
 const bell=document.querySelector("#notification-bell"), notificationStatus=document.querySelector("#notification-status");
 function refreshNotificationBell(){
@@ -86,40 +78,17 @@ async function askNotifications(){
 bell.addEventListener("click",()=>{if(bell.getAttribute("aria-pressed")==="true"){localStorage.setItem("highteacher-notifications","off");notificationStatus.textContent="알림을 껐습니다.";notificationStatus.hidden=false;refreshNotificationBell();}else askNotifications();});
 document.addEventListener("click",()=>{if("Notification" in window&&Notification.permission==="default"&&!localStorage.getItem("highteacher-notification-asked")){localStorage.setItem("highteacher-notification-asked","1");askNotifications();}},{once:true});
 function renderView() {
-  const showHome = signedIn || guest;
+  const showHome = signedIn;
   entry.hidden = showHome;
   home.hidden = !showHome;
   logout.hidden = !signedIn;
   document.querySelector("#header-actions").hidden = !showHome;
-  backToLogin.hidden = signedIn;
-  document.querySelector("#guest-roster").hidden = signedIn || !guest;
   if (!showHome) resetTeacherTabs();
   if (showHome) refreshNotificationBell();
 }
 
-function setGuest(value) {
-  guest = value;
-  try {
-    sessionStorage.setItem("highteacher-guest", String(value));
-  } catch {
-    // Keep the guest choice in memory for this page.
-  }
-  renderView();
-}
-
-skipLogin.addEventListener("click", () => {
-  setGuest(true);
-  homeTitle.focus();
-});
-
-backToLogin.addEventListener("click", () => {
-  setGuest(false);
-  skipLogin.focus();
-});
-
 renderHomeBulletin(bulletinTemplate(), weekOf(seoulToday()).sunday, "");
 renderView();
-if (guest) finishLoading();
 const status = document.querySelector("#status");
 const install = document.querySelector("#install");
 let installPrompt;
@@ -260,8 +229,7 @@ async function startAuth() {
       stopRoster = user ? watchTeacherRoster(auth.app, user, ready) : () => {};
       if(user)loadTimer=setTimeout(ready,12000);
       signedIn = Boolean(user);
-      if (signedIn) setGuest(false);
-      else renderView();
+      renderView();
       if (!user && !main.inert) finishLoading();
     });
 
