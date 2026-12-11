@@ -603,13 +603,15 @@ function watchSocial(db,user,sdk,signal,onMeetings=()=>{}) {
   let racePlaying=false,raceTimer;
   const raceButton=byId("relay-play");
   raceButton.addEventListener("click",()=>{
-    if(racePlaying){clearTimeout(raceTimer);racePlaying=false;raceButton.textContent="▶";renderRelay();return;}
+    if(racePlaying){clearTimeout(raceTimer);racePlaying=false;raceButton.textContent="▶";byId("relay-race-date").textContent="";renderRelay();return;}
     const timestamp=x=>x.createdAt?.toMillis?.()||Date.parse(x.date)||0;
     const records=prayerSessions.filter(x=>x.date<=seoulToday()).slice().sort((a,b)=>timestamp(a)-timestamp(b));
     if(!active||!records.length)return;
-    racePlaying=true;raceButton.textContent="■";const totals=byId("relay-totals"),received=new Map();totals.replaceChildren();let i=0;
-    const batch=Math.max(1,Math.ceil(records.length/40));
-    const tick=()=>{if(!active||signal.aborted||!racePlaying){racePlaying=false;raceButton.textContent="▶";return;}for(let n=0;n<batch&&i<records.length;n++,i++){const x=records[i];received.set(x.recipientId,(received.get(x.recipientId)||0)+x.seconds);}renderPrayerRace(totals,received,true);if(i<records.length)raceTimer=setTimeout(tick,650);else{racePlaying=false;raceButton.textContent="▶";renderRelay();}};
+    racePlaying=true;raceButton.textContent="■";const totals=byId("relay-totals"),received=new Map(),dateLabel=byId("relay-race-date");totals.replaceChildren();let i=0;
+    records.sort((a,b)=>a.date.localeCompare(b.date)||timestamp(a)-timestamp(b));
+    let day=Date.parse(records[0].date+"T00:00:00Z"),end=Date.parse(seoulToday()+"T00:00:00Z");
+    const delay=Math.max(35,Math.min(650,18000/Math.max(1,(end-day)/86400000+1)));
+    const tick=()=>{if(!active||signal.aborted||!racePlaying){racePlaying=false;raceButton.textContent="▶";dateLabel.textContent="";return;}const date=new Date(day).toISOString().slice(0,10);dateLabel.textContent=date.replaceAll("-",".");while(i<records.length&&records[i].date<=date){const x=records[i++];received.set(x.recipientId,(received.get(x.recipientId)||0)+x.seconds);}renderPrayerRace(totals,received,true);if(day<end){day+=86400000;raceTimer=setTimeout(tick,delay);}else{racePlaying=false;raceButton.textContent="▶";renderRelay();}};
     tick();
   },{signal});
   signal.addEventListener("abort",()=>clearTimeout(raceTimer),{once:true});
@@ -692,7 +694,7 @@ function watchSocial(db,user,sdk,signal,onMeetings=()=>{}) {
       stops.splice(0).forEach(fn=>fn());voteStops.splice(0).forEach(fn=>fn());
       chat.hidden=poll.hidden=!value;add.disabled=!value;if(!value&&dialog.open)dialog.close();messages=[];polls=[];onMeetings([]);if(!value&&chatDialog.open)chatDialog.close();renderChat();feed.replaceChildren();list.replaceChildren();chat.reset();poll.reset();
       chatStatus.textContent=pollStatus.textContent=value?"불러오는 중…":"승인된 교사 계정으로 참여할 수 있어요.";
-      stopPrayer();clearTimeout(raceTimer);racePlaying=false;raceButton.textContent="▶";prayerSessions=[];myPrayerRecipient=null;document.dispatchEvent(new CustomEvent("teacher-manitto",{detail:null}));prayerWeekStop?.();prayerWeekStop=null;clearInterval(prayerWeekTimer);prayerWeekKey=null;clearInterval(presenceTimer);presence=new Map();profileActivity=new Map();socialStates=new Map();socialReactions=[];publishSocial();
+      stopPrayer();clearTimeout(raceTimer);racePlaying=false;raceButton.textContent="▶";byId("relay-race-date").textContent="";prayerSessions=[];myPrayerRecipient=null;document.dispatchEvent(new CustomEvent("teacher-manitto",{detail:null}));prayerWeekStop?.();prayerWeekStop=null;clearInterval(prayerWeekTimer);prayerWeekKey=null;clearInterval(presenceTimer);presence=new Map();profileActivity=new Map();socialStates=new Map();socialReactions=[];publishSocial();
 
       if(!value)return;
       stops.push(onSnapshot(doc(db,"weeklyManitto",weekOf(seoulToday()).monday,"recipients",ownTeacherId),snap=>{const data=snap.data();myPrayerRecipient=data?.recipientId||data?.teacherId||roster.find(t=>t.name===data?.name)?.id||null;document.dispatchEvent(new CustomEvent("teacher-manitto",{detail:myPrayerRecipient}));renderRelay();},()=>{myPrayerRecipient=null;document.dispatchEvent(new CustomEvent("teacher-manitto",{detail:null}));renderRelay();}));
