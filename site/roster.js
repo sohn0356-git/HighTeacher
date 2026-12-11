@@ -85,7 +85,8 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
     const changed = adminView !== value;
     adminView = value;
     adminPage.hidden = !value;
-    if (changed) general.hidden = value;
+    general.hidden = value;
+    if(!value&&approved)renderMeadow(teachers,true);
     adminRoster.append(section);section.hidden=!value;
     admin.hidden = !value;
     if(!value&&rosterDialog.open)resetForm();
@@ -127,7 +128,7 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
     list.replaceChildren();
 
     list.hidden = !adminView;
-    renderMeadow(teachers, !adminView);
+    renderMeadow(teachers, approved);
     if (!adminView) return;
     for (const teacher of teachers) {
       const row = document.createElement("li");
