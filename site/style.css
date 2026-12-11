@@ -904,3 +904,5 @@ main:has(#teacher-home:not([hidden]) #panel-teachers:not([hidden]) #meadow-shell
 .student-filters{display:flex;align-items:center;gap:8px;}.student-filters #student-search{flex:1;min-width:0;}.student-filters select{width:auto;flex:none;}.student-row-head{display:flex;align-items:center;gap:8px;}.student-grade-badge{background:#f0edff;color:#5140a5;border-radius:8px;padding:3px 7px;font-size:11px;}
 
 #panel-teachers #teacher-meadow:not([hidden]){transform-origin:top left!important;max-width:none!important;max-height:none!important;}
+
+#relay-totals{display:grid;gap:8px;}#relay-totals .relay-total{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #e8e5ef;}#relay-totals .relay-total>span:not(.meeting-avatar){flex:1;} .relay-rank{min-width:30px;color:#6754d9;}#relay-clock{font-variant-numeric:tabular-nums;font-size:44px;font-weight:700;}#manitto-pray-start{margin-top:12px;}
