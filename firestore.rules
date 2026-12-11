@@ -203,7 +203,8 @@ service cloud.firestore {
     match /teacherWhispers/{id} {
       allow read: if approvedTeacher() && get(/databases/$(database)/documents/teacherAccess/$(request.auth.uid)).data.teacherId in resource.data.participants;
       allow create: if approvedTeacher()
-        && request.resource.data.keys().hasOnly(['body','teacherId','recipientId','participants','author','createdAt'])
+        && request.resource.data.keys().hasOnly(['body','teacherId','recipientId','participants','author','createdAt','adminSender'])
+        && (!('adminSender' in request.resource.data) || (request.resource.data.adminSender == true && isAdmin()))
         && shortText(request.resource.data.body,1000) && request.resource.data.body.size()>0
         && profileOwner(request.resource.data.teacherId)
         && request.resource.data.recipientId is string
