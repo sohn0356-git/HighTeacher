@@ -599,12 +599,13 @@ function watchSocial(db,user,sdk,signal,onMeetings=()=>{}) {
   document.addEventListener("teacher-social-mood",async e=>{if(!active||!ownTeacherId)return;try{await setDoc(doc(db,"teacherSocialStates",ownTeacherId),{...e.detail,teacherId:ownTeacherId,updatedAt:serverTimestamp()});socialResult("저장했어요.");}catch{socialResult("저장하지 못했어요. 접근 권한을 확인해 주세요.");}},{signal});
   document.addEventListener("teacher-social-react",async e=>{if(!active||!ownTeacherId||e.detail.recipientId===ownTeacherId)return;try{const {recipientId,kind}=e.detail;await setDoc(doc(db,"teacherSocialReactions",ownTeacherId+"_"+recipientId+"_"+kind+"_"+seoulToday()),{recipientId,kind,teacherId:ownTeacherId,date:seoulToday(),createdAt:serverTimestamp()});socialResult(kind==="cheer"?"♡ 응원을 보냈어요!":"🙏 기도하는 마음을 전했어요.");}catch{socialResult("전송하지 못했어요. 접근 권한을 확인해 주세요.");}},{signal});
   const chatDialog=byId("community-dialog"),chatTitle=byId("community-dialog-title"),whisperStatus=byId("whisper-status");let chatFilter=null;document.body.append(chatDialog);
-  function openChat(id){if(!active||!id)return;chatFilter=id;chatTitle.textContent=id===ownTeacherId?"나에게 보내는 테스트 귓속말":name(id)+" 선생님 · 귓속말";whisperStatus.textContent="";chat.reset();renderChat();if(!chatDialog.open)chatDialog.showModal();}
+  function openChat(id){if(!active||!id)return;chatFilter=id;chatTitle.textContent=id===ownTeacherId?"나에게 보내는 테스트 귓속말":name(id)+" 선생님 · 귓속말";whisperStatus.textContent="";chat.reset();if(!chatDialog.open)chatDialog.showModal();renderChat();}
   byId("community-close").addEventListener("click",()=>chatDialog.close(),{signal});
   document.addEventListener("teacher-story",e=>openChat(e.detail),{signal});
+  const readWhispers=new Set();
   function renderChat(){
     feed.replaceChildren();
-    const latest=new Map();for(const m of messages){const other=m.teacherId===ownTeacherId?m.recipientId:m.teacherId;if(other&&!latest.has(other))latest.set(other,"귓속말");}
+    const latest=new Map();for(const m of messages){if(m.recipientId!==ownTeacherId||!m.id)continue;const other=m.teacherId;if(!other)continue;const key="highteacher:whisper-read:"+ownTeacherId+":"+m.id;if(chatDialog.open&&chatFilter===other){readWhispers.add(key);try{localStorage.setItem(key,"1");}catch{}}let read=readWhispers.has(key);try{read=read||localStorage.getItem(key)==="1";}catch{}if(!read)latest.set(other,"귓속말");}
     document.dispatchEvent(new CustomEvent("teacher-stories",{detail:latest}));
     const visible=messages.filter(m=>(m.teacherId===ownTeacherId&&m.recipientId===chatFilter)||(m.recipientId===ownTeacherId&&m.teacherId===chatFilter)).reverse();
     if(!visible.length)feed.append(element("p","첫 귓속말을 보내 보세요."));
