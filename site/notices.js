@@ -18,7 +18,7 @@ export function watchNotices(db, uid, sdk, signal, onReady=()=>{}) {
   const formStatus = document.getElementById("notice-form-status");
   const submit = form.querySelector("button");
   let wordMode=false;
-  const setMode=value=>{wordMode=value;document.getElementById("notice-mode-general").setAttribute("aria-pressed",String(!value));document.getElementById("notice-mode-word").setAttribute("aria-pressed",String(value));document.getElementById("weekly-editor").hidden=!value;document.getElementById("weekly-questions").hidden=!value;document.getElementById("notice-body-label").textContent=value?"본문 내용":"내용";submit.setAttribute("aria-label",value?"나눔 등록":"공지 올리기");document.getElementById("notice-form-title").textContent=value?"나눔 작성":"공지사항 작성";};
+  const setMode=value=>{wordMode=value;document.getElementById("notice-mode-general").setAttribute("aria-pressed",String(!value));document.getElementById("notice-mode-word").setAttribute("aria-pressed",String(value));document.getElementById("weekly-editor").hidden=!value;document.getElementById("weekly-questions").hidden=!value;document.getElementById("notice-body-label").textContent=value?"본문 내용":"내용";submit.textContent=value?"나눔 등록":"공지 등록";submit.setAttribute("aria-label",submit.textContent);document.getElementById("notice-form-title").textContent=value?"나눔 작성":"공지사항 작성";};
   document.getElementById("notice-mode-general").addEventListener("click",()=>setMode(false),{signal});
   document.getElementById("notice-mode-word").addEventListener("click",()=>setMode(true),{signal});
   setMode(false);
