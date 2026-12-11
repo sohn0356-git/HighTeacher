@@ -19,7 +19,9 @@ function initializeTabs(screen) {
       tab.tabIndex = active ? 0 : -1;
       document.getElementById(tab.getAttribute("aria-controls")).hidden = !active;
     }
-    if (focus) selected.focus();
+    if (focus) selected.focus({preventScroll:true});
+    window.scrollTo({top:0,left:0,behavior:"instant"});
+    if (selected.getAttribute("aria-controls")==="panel-teachers") requestAnimationFrame(()=>{if(selected.getAttribute("aria-selected")==="true")window.scrollTo({top:0,left:0,behavior:"instant"});});
   }
 
   tabs.forEach((tab, index) => {
