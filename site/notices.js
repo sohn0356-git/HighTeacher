@@ -145,7 +145,7 @@ export function watchNotices(db, uid, sdk, signal, onReady=()=>{}) {
     const title = data.get("title").trim();
     let body = data.get("body").trim();
     const date=data.get("wordDate"),passage=data.get("passage").trim(),questions=[data.get("question1").trim(),data.get("question2").trim()];
-    if(wordMode){if(!date||!passage||questions.some(q=>!q)){showStatus(formStatus,"말씀 날짜, 본문, 질문 두 개를 모두 입력해 주세요.");return;}body=prefix+JSON.stringify({date,passage,summary:body,questions,scripture:data.get("scripture").trim()});if(body.length>3000){showStatus(formStatus,"말씀 내용을 조금 줄여 주세요.");return;}}
+    if(wordMode){if(!date||!passage||questions.some(q=>!q)){showStatus(formStatus,"말씀 날짜, 본문 범위, 질문 두 개를 모두 입력해 주세요.");return;}body=prefix+JSON.stringify({date,passage,summary:body,questions});if(body.length>3000){showStatus(formStatus,"말씀 내용을 조금 줄여 주세요.");return;}}
     if (!title || !body) return;
     submit.disabled = true;
     try {
