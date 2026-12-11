@@ -609,9 +609,9 @@ function watchSocial(db,user,sdk,signal,onMeetings=()=>{}) {
     if(!active||!records.length)return;
     racePlaying=true;raceButton.textContent="■";const totals=byId("relay-totals"),received=new Map(),dateLabel=byId("relay-race-date");totals.replaceChildren();let i=0;
     records.sort((a,b)=>a.date.localeCompare(b.date)||timestamp(a)-timestamp(b));
-    let day=Date.parse(records[0].date+"T00:00:00Z"),end=Date.parse(seoulToday()+"T00:00:00Z");
-    const delay=Math.max(35,Math.min(650,18000/Math.max(1,(end-day)/86400000+1)));
-    const tick=()=>{if(!active||signal.aborted||!racePlaying){racePlaying=false;raceButton.textContent="▶";dateLabel.textContent="";return;}const date=new Date(day).toISOString().slice(0,10);dateLabel.textContent=date.replaceAll("-",".");while(i<records.length&&records[i].date<=date){const x=records[i++];received.set(x.recipientId,(received.get(x.recipientId)||0)+x.seconds);}renderPrayerRace(totals,received,true);if(day<end){day+=86400000;raceTimer=setTimeout(tick,delay);}else{racePlaying=false;raceButton.textContent="▶";renderRelay();}};
+    const delay=Math.max(180,Math.min(800,22000/records.length));
+    const format=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+    const tick=()=>{if(!active||signal.aborted||!racePlaying){racePlaying=false;raceButton.textContent="▶";dateLabel.textContent="";return;}if(i<records.length){const x=records[i++];const ms=x.createdAt?.toMillis?.();dateLabel.textContent=ms?format.format(new Date(ms)).replaceAll("-","."):x.date.replaceAll("-",".");received.set(x.recipientId,(received.get(x.recipientId)||0)+x.seconds);renderPrayerRace(totals,received,true);raceTimer=setTimeout(tick,delay);}else{dateLabel.textContent=seoulToday().replaceAll("-",".");racePlaying=false;raceButton.textContent="▶";renderRelay();}};
     tick();
   },{signal});
   signal.addEventListener("abort",()=>clearTimeout(raceTimer),{once:true});
