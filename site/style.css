@@ -951,3 +951,6 @@ main:has(#teacher-home:not([hidden]) #panel-teachers:not([hidden]) #meadow-shell
 #signup-list li>button{min-height:42px;border:0;border-radius:10px;padding:8px 13px;background:#6754d9;color:white;font-size:13px;font-weight:700;white-space:nowrap;}
 #signup-list li>button:disabled{opacity:.45;}
 #signup-list li:not(:has(select)){display:block;text-align:center;background:#f8f7fb;border-style:dashed;color:#77738a;font-size:13px;padding:18px 10px;}
+
+/* Bring prayer stopwatch to the top of its tab. */
+#panel-preparation{padding-top:0;} #panel-preparation .prayer-space{margin-top:0;padding-top:0;} #panel-preparation #relay-timer{margin-top:0;}
