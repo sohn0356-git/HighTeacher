@@ -976,3 +976,11 @@ main:has(#teacher-home:not([hidden]) #panel-teachers:not([hidden]) #meadow-shell
 #panel-admin-notices .notice-mode{display:grid!important;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 18px;background:#eeebf6;border-radius:12px;}#panel-admin-notices .notice-mode button{width:100%;min-height:40px;margin:0;padding:8px;border:0;box-shadow:none;background:transparent;color:#756b8c;}#panel-admin-notices .notice-mode button[aria-pressed=true]{background:#fff;color:#6754d9;box-shadow:0 2px 5px #39265b12;}#notice-form{display:grid;gap:14px;}#notice-form label{display:grid;gap:6px;font-size:13px;font-weight:600;color:#514761;margin:0;}#notice-form :is(input,textarea){box-sizing:border-box;width:100%;border:1px solid #e4dfed;border-radius:10px;background:#fff;padding:11px;font-size:14px;}#notice-form #weekly-editor:not([hidden]),#notice-form #weekly-questions:not([hidden]){display:grid;gap:14px;border:0;padding:0;margin:0;background:transparent;}#notice-form #weekly-questions[hidden]{display:none!important;}#notice-form>button[type=submit]{justify-self:end;}
 
 #notice-form>button.notice-save-button{justify-self:stretch;width:100%;min-height:44px;border:0;border-radius:12px;background:#6754d9;color:white;font-size:14px;font-weight:700;padding:12px;margin-top:4px;}#notice-form>button.notice-save-button:disabled{opacity:.55;}
+
+/* Align the first visible component of every tab with the shared header edge. */
+#teacher-home,#admin-page{margin-top:0;padding-top:0;}
+#admin-page>.home-heading{height:0;min-height:0;margin:0;padding:0;}
+#teacher-home>.tab-panel,#admin-page>.tab-panel{margin-top:0;padding-top:0;}
+#panel-home>#home-notices,#panel-home #weekly-word:not([hidden]),#panel-schedule>.schedule-switch,#panel-admin-notices>.notice-mode,#panel-admin-teachers>.people-switch,#panel-admin-accounts>#signup-title,#panel-admin-manitto>#manitto,#panel-admin-manitto #manitto-title,#panel-bulletin>.bulletin-datebar,#panel-more>#personal{margin-top:0;}
+#panel-preparation .prayer-space:first-of-type{padding-top:0;}
+#panel-more .profile-hero{padding-top:0;}
