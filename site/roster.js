@@ -20,7 +20,7 @@ const openAdmin = document.querySelector("#open-admin");
 const closeAdmin = document.querySelector("#close-admin");
 const generalRoster = document.querySelector("#general-roster");
 const adminRoster = document.querySelector("#admin-roster");
-generalRoster.append(section);
+adminRoster.append(section);
 const save = form.querySelector('button[type="submit"]');
 const limits = { name: 100, birth_date: 10, phone: 30, assigned_class: 100, assigned_students: 1000 };
 
@@ -66,20 +66,24 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
   const events = new AbortController();
   let ownTeacherId;
   let stopStudents;let students=[];let studentView=false;const el=id=>document.getElementById(id);const studentStatus=el("student-status");
+  let directory=[],stopDirectory; 
+  function refreshAssigned(formEl){const root=formEl.querySelector(".assigned-picker"),field=formEl.elements.namedItem("assigned_students"),search=root.querySelector(".assigned-search"),options=root.querySelector(".assigned-options"),chips=root.querySelector(".assigned-selected");const selected=new Set(field.value.split(",").map(x=>x.trim()).filter(Boolean));const render=()=>{chips.replaceChildren();options.replaceChildren();for(const n of selected){const b=document.createElement("button");b.type="button";b.textContent=n+" ×";b.onclick=()=>{selected.delete(n);field.value=[...selected].join(", ");field.dispatchEvent(new Event("input",{bubbles:true}));render();};chips.append(b);}const q=search.value.trim();for(const t of directory.filter(t=>t.name.includes(q)).slice(0,100)){const b=document.createElement("button");b.type="button";b.textContent=t.name+" · 고"+t.grade;b.setAttribute("aria-pressed",String(selected.has(t.name)));b.onclick=()=>{if(selected.has(t.name))selected.delete(t.name);else selected.add(t.name);field.value=[...selected].join(", ");field.dispatchEvent(new Event("input",{bubbles:true}));render();};options.append(b);}if(!options.children.length)options.textContent="선택 가능한 학생이 없습니다.";};search.oninput=render;render();}
+  const refreshPickers=()=>{refreshAssigned(form);refreshAssigned(el("profile-form"));};
+  for(const dialog of [rosterDialog,el("profile-editor-dialog")]){const observer=new MutationObserver(()=>{if(dialog.open)refreshAssigned(dialog.querySelector("form"));});observer.observe(dialog,{attributes:true,attributeFilter:["open"]});events.signal.addEventListener("abort",()=>observer.disconnect(),{once:true});}
   function studentGrade(t){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"numeric"}).formatToParts(new Date());const year=Number(parts.find(p=>p.type==="year").value)-(Number(parts.find(p=>p.type==="month").value)<3?1:0);return year-Number(t.birth_date?.slice(0,4))-15;}
-  function renderStudents(){const q=el("student-search").value.trim(),filter=el("student-grade").value;const list=el("student-list");list.replaceChildren();const active=students.map(t=>({...t,grade:studentGrade(t)})).filter(t=>t.grade>=1&&t.grade<=3);el("student-count").textContent="학생 "+active.length+"명";for(const t of active.filter(t=>t.name.includes(q)&&(!filter||String(t.grade)===filter)).sort((a,b)=>a.grade-b.grade||a.name.localeCompare(b.name,"ko"))){const row=document.createElement("li");const head=document.createElement("div");head.className="student-row-head";const name=document.createElement("strong");name.textContent=t.name;const grade=document.createElement("span");grade.className="student-grade-badge";grade.textContent="고"+t.grade;head.append(name,grade);const detail=document.createElement("small");detail.textContent=[t.birth_date,t.phone||"연락처 미등록"].join(" · ");row.append(head,detail);list.append(row);}if(!list.children.length){const empty=document.createElement("li");empty.textContent="표시할 학생이 없습니다.";list.append(empty);}}
+  function renderStudents(){const q=el("student-search").value.trim(),filter=el("student-grade").value;const list=el("student-list");list.replaceChildren();const active=students.map(t=>({...t,grade:studentGrade(t)})).filter(t=>t.grade>=1&&t.grade<=3);el("student-count").textContent="학생 "+active.length+"명";const summary=el("student-grade-summary");summary.replaceChildren();for(const g of [1,2,3]){const b=document.createElement("button");b.type="button";b.textContent="고"+g+" · "+active.filter(t=>t.grade===g).length+"명";b.setAttribute("aria-pressed",String(filter===String(g)));b.onclick=()=>{el("student-grade").value=filter===String(g)?"":String(g);renderStudents();};summary.append(b);}for(const t of active.filter(t=>t.name.includes(q)&&(!filter||String(t.grade)===filter)).sort((a,b)=>a.grade-b.grade||a.name.localeCompare(b.name,"ko"))){const row=document.createElement("li");const head=document.createElement("div");head.className="student-row-head";const name=document.createElement("strong");name.textContent=t.name;const grade=document.createElement("span");grade.className="student-grade-badge";grade.textContent="고"+t.grade;head.append(name,grade);const detail=document.createElement("small");detail.textContent=[t.birth_date,t.phone||"연락처 미등록"].join(" · ");const initial=document.createElement("span");initial.className="student-initial";initial.textContent=t.name.slice(0,1);const info=document.createElement("div");info.className="student-info";info.append(head,detail);row.append(initial,info);list.append(row);}if(!list.children.length){const empty=document.createElement("li");empty.textContent="표시할 학생이 없습니다.";list.append(empty);}}
   function selectPeople(value){if(value)renderStudents();studentView=value;adminRoster.hidden=value;el("student-roster").hidden=!value;el("people-teachers").setAttribute("aria-pressed",String(!value));el("people-students").setAttribute("aria-pressed",String(value));}
   el("people-teachers").addEventListener("click",()=>selectPeople(false),{signal:events.signal});el("people-students").addEventListener("click",()=>selectPeople(true),{signal:events.signal});el("student-search").addEventListener("input",renderStudents,{signal:events.signal});el("student-grade").addEventListener("change",renderStudents,{signal:events.signal});
 
 
   function showAdmin(value) {
     if (value && !canEdit) return;
-    if(value)selectPeople(false);
+    if(value||studentView)selectPeople(false);
     const changed = adminView !== value;
     adminView = value;
     adminPage.hidden = !value;
     if (changed) general.hidden = value;
-    (value ? adminRoster : generalRoster).append(section);
+    adminRoster.append(section);section.hidden=!value;
     admin.hidden = !value;
     if(!value&&rosterDialog.open)resetForm();
     rosterTitle.textContent = value ? "교사 명단 관리" : "교사 명단";
@@ -169,7 +173,7 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
     if (stopped) return;
     const db = getFirestore(app);
     const roster = collection(db, "teachers");
-    const studentRef=doc(db,"privateStudentRoster","current");
+    const studentRef=doc(db,"privateStudentRoster","current");const directoryRef=doc(db,"studentDirectory","current");
     const accessRef = doc(db, "teacherAccess", uid);
     const settingsRef = doc(db, "teacherSettings", "administrators");
     workspace = watchWorkspace(db, user, sdk, events.signal, onReady);
@@ -220,7 +224,7 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
 
     function setAdmin(allowed) {
       canEdit = allowed;
-      if(allowed&&!stopStudents)stopStudents=onSnapshot(studentRef,snap=>{students=Array.isArray(snap.data()?.students)?snap.data().students:[];renderStudents();},()=>{studentStatus.textContent="학생 명단 접근 권한을 확인하세요.";});
+      if(allowed&&!stopStudents)stopStudents=onSnapshot(studentRef,snap=>{students=Array.isArray(snap.data()?.students)?snap.data().students:[];renderStudents();directory=students.map(t=>({name:t.name,grade:studentGrade(t)})).filter(t=>t.grade>=1&&t.grade<=3);refreshPickers();if(snap.exists()&&!snap.metadata.fromCache)sdk.setDoc(directoryRef,{students:students.map(t=>({name:t.name,birthYear:Number(t.birth_date.slice(0,4))})),updatedAt:serverTimestamp()}).catch(()=>{studentStatus.textContent="교사용 학생 선택 목록 동기화 권한을 확인하세요.";});},()=>{studentStatus.textContent="학생 명단 접근 권한을 확인하세요.";});
       if(!allowed){stopStudents?.();stopStudents=undefined;students=[];renderStudents();}
       openAdmin.hidden = !allowed;
       if (!allowed) {
@@ -234,7 +238,7 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
       if (stopped) return;
       const role = snapshot.metadata.fromCache ? undefined : snapshot.data()?.role;
       approved = role === "teacher" || role === "admin";
-      ownTeacherId=approved?snapshot.data()?.teacherId:undefined;
+      ownTeacherId=approved?snapshot.data()?.teacherId:undefined;if(approved&&!stopDirectory)stopDirectory=onSnapshot(directoryRef,snap=>{directory=(snap.data()?.students||[]).map(t=>({name:t.name,grade:studentGrade({birth_date:String(t.birthYear)})})).filter(t=>t.grade>=1&&t.grade<=3);refreshPickers();},()=>{});if(!approved){stopDirectory?.();stopDirectory=undefined;directory=[];refreshPickers();}
       workspace.setAccess(approved ? snapshot.data() : null, !snapshot.metadata.fromCache);
       if (role === "admin" && !stopAdmins) {
         stopAdmins = onSnapshot(settingsRef, { includeMetadataChanges: true },
@@ -249,7 +253,7 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
         stopAdmins = undefined;
         setAdmin(false);
       }
-      section.hidden = false;
+      section.hidden = !adminView;
       if (!approved) {
         if(!snapshot.metadata.fromCache)onReady();
         clearTeachers();
@@ -284,7 +288,7 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
       stopAdmins = undefined;
       setAdmin(false);
       clearTeachers();
-      section.hidden = false;
+      section.hidden = !adminView;
       status.textContent = "교사 명단 권한을 확인하지 못했습니다.";onReady();
     });
   }
@@ -293,13 +297,13 @@ export function watchTeacherRoster(app, user, onReady=()=>{}) {
   addTeacher.disabled = false;
   connect().catch(() => {
     if (stopped) return;
-    section.hidden = false;
+    section.hidden = !adminView;
     status.textContent = "교사 명단에 연결하지 못했습니다.";onReady();
   });
   return () => {
     stopped = true;
     events.abort();
-    stopStudents?.();students=[];renderStudents();
+    stopStudents?.();stopDirectory?.();students=[];renderStudents();
     workspace?.stop();
     stopAccess?.();
     stopAdmins?.();

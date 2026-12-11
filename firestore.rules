@@ -306,6 +306,10 @@ service cloud.firestore {
 
     }
 
+    match /studentDirectory/current {
+      allow get: if approvedTeacher();
+      allow create, update: if isAdmin() && request.resource.data.keys().hasOnly(["students","updatedAt"]) && request.resource.data.students is list && request.resource.data.students.size() <= 1000 && request.resource.data.updatedAt == request.time;
+    }
     match /privateStudentRoster/current {
       allow get: if isAdmin();
       allow create, update: if isAdmin() && request.resource.data.keys().hasOnly(["students","updatedAt"]) && request.resource.data.students is list && request.resource.data.students.size() <= 1000 && request.resource.data.updatedAt == request.time;
