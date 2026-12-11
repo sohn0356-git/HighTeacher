@@ -26,7 +26,7 @@ export function watchNotices(db, uid, sdk, signal, onReady=()=>{}) {
   const wordBox=document.getElementById("weekly-word");
   const prefix="[[WEEKLY_WORD]]";
   const parseWord=item=>{try{return item.body?.startsWith(prefix)?{...JSON.parse(item.body.slice(prefix.length)),title:item.title}:null;}catch{return null;}};
-  const initialWord={date:"2026-12-13",title:"부럽지가 않아",passage:"고린도후서 11:22-33",summary:"바울은 자신의 강함이 아닌 약함을 자랑합니다. 복음은 우리가 무엇을 가치 있게 여기고 자랑하는지를 변화시킵니다. 우리 역시 세상의 기준이 아닌 하나님의 기준으로 살아가야 합니다.",questions:["나는 무엇을 자랑하고 무엇을 부러워하나요?","복음으로 인해 달라져야 할 나의 가치관은 무엇인가요?"]};
+  const initialWord={date:"2026-12-13",title:"부럽지가 않아",passage:"고린도후서 11:22-33",source:"https://www.bskorea.or.kr/bible/korbibReadpage.php?book=2co&chap=11&sec=22&version=GAE",summary:"바울은 자신의 강함이 아닌 약함을 자랑합니다. 복음은 우리가 무엇을 가치 있게 여기고 자랑하는지를 변화시킵니다. 우리 역시 세상의 기준이 아닌 하나님의 기준으로 살아가야 합니다.",questions:["나는 무엇을 자랑하고 무엇을 부러워하나요?","복음으로 인해 달라져야 할 나의 가치관은 무엇인가요?"]};
   function renderWords(words){
     const all=new Map([[initialWord.date,initialWord]]);
     for(const w of words.slice().reverse())all.set(w.date,w);
@@ -36,7 +36,7 @@ export function watchNotices(db, uid, sdk, signal, onReady=()=>{}) {
     for(const w of sorted){const opt=element("option",w.date);opt.value=w.date;select.append(opt);}
     const head=element("div");head.className="weekly-word-head";head.append(element("strong","이번 주 말씀"),select);
     const content=element("div");
-    const draw=()=>{const w=all.get(select.value)||sorted[0];content.replaceChildren();const passage=element("details");passage.className="weekly-scripture";passage.append(element("summary",w.passage+" · 본문 보기"),element("p",w.scripture||"개역개정 본문이 아직 등록되지 않았습니다."));content.append(element("h3",w.title),passage,element("h4","본문 내용"),element("p",w.summary),element("h4","나눔 질문"));w.questions.forEach((q,i)=>{const row=element("div");row.className="weekly-question";row.append(element("strong",String(i+1).padStart(2,"0")),element("span",q));content.append(row);});};
+    const draw=()=>{const w=all.get(select.value)||sorted[0];content.replaceChildren();const passage=element("details");passage.className="weekly-scripture";passage.append(element("summary",w.passage),element("p",w.scripture||""));if(!w.scripture&&w.source){const link=element("a","개역개정 · 대한성서공회");link.href=w.source;link.target="_blank";link.rel="noopener noreferrer";passage.append(link);}else if(!w.scripture){passage.append(element("p","본문 미등록"));}content.append(element("h3",w.title),passage,element("h4","본문 내용"),element("p",w.summary),element("h4","나눔 질문"));w.questions.forEach((q,i)=>{const row=element("div");row.className="weekly-question";row.append(element("strong",String(i+1).padStart(2,"0")),element("span",q));content.append(row);});};
     select.addEventListener("change",draw);wordBox.append(head,content);draw();
   }
   let approved = false;
