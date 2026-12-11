@@ -26,7 +26,7 @@ export function watchNotices(db, uid, sdk, signal, onReady=()=>{}) {
   const wordBox=document.getElementById("weekly-word");
   const prefix="[[WEEKLY_WORD]]";
   const parseWord=item=>{try{return item.body?.startsWith(prefix)?{...JSON.parse(item.body.slice(prefix.length)),title:item.title}:null;}catch{return null;}};
-  const initialWord={date:"2026-12-13",title:"부럽지가 않아",passage:"고린도후서 11:22-33",source:"https://www.bskorea.or.kr/bible/korbibReadpage.php?book=2co&chap=11&sec=22&version=GAE",summary:"바울은 자신의 강함이 아닌 약함을 자랑합니다. 복음은 우리가 무엇을 가치 있게 여기고 자랑하는지를 변화시킵니다. 우리 역시 세상의 기준이 아닌 하나님의 기준으로 살아가야 합니다.",questions:["나는 무엇을 자랑하고 무엇을 부러워하나요?","복음으로 인해 달라져야 할 나의 가치관은 무엇인가요?"]};
+  const initialWord={date:"2026-12-13",title:"부럽지가 않아",passage:"고린도후서 11:22-33",summary:"바울은 자신의 강함이 아닌 약함을 자랑합니다. 복음은 우리가 무엇을 가치 있게 여기고 자랑하는지를 변화시킵니다. 우리 역시 세상의 기준이 아닌 하나님의 기준으로 살아가야 합니다.",questions:["나는 무엇을 자랑하고 무엇을 부러워하나요?","복음으로 인해 달라져야 할 나의 가치관은 무엇인가요?"]};
   function renderWords(words){
     const all=new Map([[initialWord.date,initialWord]]);
     for(const w of words.slice().reverse())all.set(w.date,w);
