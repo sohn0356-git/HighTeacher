@@ -40,7 +40,7 @@
         <section id="home-notices" class="home-feature" aria-labelledby="notice-title">
           <h2 id="notice-title">공지사항</h2>
           <p id="notice-status" role="status">교사 계정으로 로그인하면 공지사항을 볼 수 있습니다.</p>
-          <div id="notice-list"></div>
+          <div id="weekly-word" hidden></div><div id="notice-list"></div>
         </section>
         <section id="home-bulletin" class="home-feature" aria-label="주보">
           <div class="home-feature-heading">
@@ -140,7 +140,7 @@
         <h2 id="notice-form-title">공지사항 작성</h2>
         <form id="notice-form" class="workspace-form">
           <label>제목 <input name="title" maxlength="120" required></label>
-          <label>내용 <textarea name="body" maxlength="3000" rows="4" required></textarea></label>
+          <label>내용 / 본문 내용 <textarea name="body" maxlength="3000" rows="4" required></textarea></label><details class="weekly-editor"><summary>이번 주 말씀으로 등록</summary><label>주일 날짜 <input name="wordDate" type="date"></label><label>성경 본문 <input name="passage" placeholder="고린도후서 11:22-33"></label><label>나눔 질문 1 <input name="question1"></label><label>나눔 질문 2 <input name="question2"></label></details>
           <button type="submit" class="action-icon" aria-label="공지 올리기" title="공지 올리기"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button>
         </form>
         <p id="notice-form-status" role="status"></p>
